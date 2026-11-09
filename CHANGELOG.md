@@ -1,0 +1,9 @@
+# 更新记录
+
+> 规则：版本日期写改动当天；只写用户可见内容，删实现细节；dev 条目在上一版是 dev 时追加，正式发布时合并。
+
+## 0.1.0-dev.1 — 2026-11-09
+
+- 新增 Matcha Build 构建编排器（`@moruteaven/matcha`）：一条 `matcha build` 命令即可构建 web / uTools / ZTools / tauri / taro 五个端，产物统一输出到 `dist/`。
+- 新增 `build.config.ts` 作为唯一构建配置，各端不再各自复制构建脚本。
+- 新增构建元数据 `dist/build-manifest.json`，记录版本、产物大小与校验结果。

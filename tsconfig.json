@@ -1,0 +1,4 @@
+{
+  "extends": "./tsconfig.base.json",
+  "include": ["core/src/**/*", "clients/web/src/**/*", "clients/utools/src/**/*", "clients/ztools/src/**/*"]
+}

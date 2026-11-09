@@ -1,0 +1,11 @@
+{
+  "name": "@mocha/client-ztools",
+  "version": "0.1.0-dev.1",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@mocha/core": "workspace:*",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
+  }
+}

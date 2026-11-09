@@ -1,0 +1,15 @@
+{
+  "main": "index.html",
+  "logo": "logo.png",
+  "preload": "preload.js",
+  "pluginName": "mocha",
+  "description": "一套代码，多端运行",
+  "version": "0.1.0",
+  "features": [
+    {
+      "code": "mocha",
+      "explain": "摩卡 · 多端演示",
+      "cmds": ["mocha", "摩卡"]
+    }
+  ]
+}

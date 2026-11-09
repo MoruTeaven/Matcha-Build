@@ -1,0 +1,29 @@
+{
+  "name": "mocha",
+  "version": "0.1.0-dev.1",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@11.7.0",
+  "scripts": {
+    "build": "matcha build",
+    "build:web": "matcha build web",
+    "build:utools": "matcha build utools",
+    "build:ztools": "matcha build ztools",
+    "build:taro": "matcha build taro",
+    "build:tauri": "matcha build tauri",
+    "dev": "matcha dev",
+    "verify": "matcha verify",
+    "clean": "matcha clean",
+    "doctor": "matcha doctor",
+    "graph": "matcha graph",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@moruteaven/matcha": "workspace:*",
+    "@types/react": "^19.3.0",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "typescript": "^5.7.3",
+    "vite": "^6.0.7"
+  }
+}

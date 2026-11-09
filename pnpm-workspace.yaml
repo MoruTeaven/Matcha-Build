@@ -1,0 +1,7 @@
+packages:
+  - core
+  - clients/*
+  - packages/*
+
+allowBuilds:
+  esbuild: true

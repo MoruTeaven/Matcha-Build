@@ -1,0 +1,104 @@
+import { defineBuildConfig } from '@moruteaven/matcha';
+import react from '@vitejs/plugin-react';
+
+/**
+ * mocha 的构建配置 —— 唯一真相源。
+ *
+ * 新增一个端 = 在 targets 里加一条记录，不需要复制 vite.config.ts /
+ * copy-assets.mjs / package.json{type:commonjs} 生成逻辑：那些都由
+ * @moruteaven/matcha 的 manifest 步骤统一处理。
+ *
+ * 源码目录用小写（clients/utools、clients/ztools），产物用平台规范名
+ * （dist/uTools、dist/ZTools），映射只写在 outDir。
+ */
+export default defineBuildConfig({
+  app: {
+    name: 'mocha',
+    displayName: '摩卡',
+    versionFrom: 'package.json',
+  },
+
+  core: {
+    root: 'core/src',
+    alias: '@mocha/core',
+    mode: 'source',
+  },
+
+  outDir: 'dist',
+
+  targets: {
+    web: {
+      runner: 'vite',
+      dir: 'clients/web',
+      outDir: 'dist/web',
+      base: '/',
+      plugins: [react()],
+      env: { VITE_PLATFORM: 'web' },
+      define: { __PLATFORM__: 'web' },
+      port: 5180,
+    },
+
+    utools: {
+      runner: 'vite',
+      dir: 'clients/utools',
+      outDir: 'dist/uTools',
+      base: './',
+      plugins: [react()],
+      env: { VITE_PLATFORM: 'utools' },
+      define: { __PLATFORM__: 'utools' },
+      port: 5181,
+      manifest: {
+        kind: 'utools',
+        copy: ['plugin.json', 'preload.js'],
+        generate: { 'package.json': { type: 'commonjs' } },
+        require: ['plugin.json', 'preload.js', 'logo.png'],
+      },
+      assets: ['logo.png'],
+    },
+
+    ztools: {
+      runner: 'vite',
+      dir: 'clients/ztools',
+      outDir: 'dist/ZTools',
+      base: './',
+      plugins: [react()],
+      env: { VITE_PLATFORM: 'ztools' },
+      define: { __PLATFORM__: 'ztools' },
+      port: 5182,
+      manifest: {
+        kind: 'ztools',
+        copy: ['plugin.json', 'preload.js'],
+        generate: { 'package.json': { type: 'commonjs' } },
+        require: ['plugin.json', 'preload.js', 'logo.png'],
+      },
+      assets: ['logo.png'],
+    },
+
+    taro: {
+      runner: 'taro',
+      dir: 'clients/taro',
+      outDir: 'dist/taro',
+      platforms: ['weapp', 'h5'],
+      // taro 依赖较重（webpack 系），磁盘紧张时先不装；装好后把 optional 去掉
+      optional: true,
+    },
+
+    tauri: {
+      runner: 'tauri',
+      dir: 'clients/tauri',
+      outDir: 'dist/tauri',
+      plugins: [react()],
+      base: '/',
+      env: { VITE_PLATFORM: 'tauri' },
+      define: { __PLATFORM__: 'tauri' },
+      port: 1420,
+      bundle: ['nsis'],
+      // Rust 工具链未就绪时只跳过打包，前端产物仍会生成
+      optional: true,
+    },
+  },
+
+  gates: {
+    enabled: ['manifest-integrity', 'no-core-leak', 'env-leak', 'bom'],
+  },
+});

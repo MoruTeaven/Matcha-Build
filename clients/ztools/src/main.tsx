@@ -1,0 +1,8 @@
+import { App } from '@mocha/core';
+import { createRoot } from 'react-dom/client';
+import { ztoolsAdapter } from './adapter';
+
+const container = document.getElementById('root');
+if (!container) throw new Error('缺少 #root 挂载点');
+
+createRoot(container).render(<App adapter={ztoolsAdapter} />);
