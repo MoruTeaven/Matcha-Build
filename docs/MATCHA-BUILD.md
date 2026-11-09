@@ -334,6 +334,26 @@ core/src/
 | P2 | `package` 命令、`size-budget` / `preload-smoke` / `bundle-eval` 门禁、`doctor` | `matcha package utools` 出可分发包；门禁在故意破坏时能红 |
 | P3 | 发布 `@moruteaven/matcha`，迁移现有仓库 | 至少 1 个现有仓库改为只留 `build.config.ts`，构建结果与旧脚本一致 |
 
+### 14.1 实施记录（2026-11-09，P0）
+
+已完成并实测：
+
+- pnpm workspace（`core` / `clients/*` / `packages/*`）+ `@moruteaven/matcha` 包。
+- `matcha build` / `dev` / `verify` / `clean` / `doctor` / `graph` 六个命令。
+- web / uTools / ZTools 三端构建通过，产物落在 `dist/web`、`dist/uTools`、`dist/ZTools`；`dist/build-manifest.json` 正常生成。
+- `matcha dev web` 起服务并返回 200（HMR 客户端注入正常）。
+- `pnpm build` 全量通过：三端产出，taro 按 optional 跳过，tauri 产出前端资源后提示未装 CLI。
+- `pnpm typecheck` 通过。
+- 门禁 4 条全绿：manifest-integrity / no-core-leak / env-leak / bom。
+
+实施中踩到并已修的点（补充进 §13 之外的实现细节）：
+
+1. `cac` 的 `parse()` 期望完整 `process.argv`（内部会 `slice(2)`），传 `argv.slice(2)` 会导致命令不匹配、静默输出 help。
+2. 资源（logo）必须在平台清单校验**之前**就位，否则 `plugin.json` 的 logo 引用校验必然失败——`applyAssets` 要排在 `applyManifest` 前。
+3. Windows 上 `execFile('pnpm')` 找不到可执行文件，要用 `pnpm.cmd`。
+4. `optional: true` 的 target 在依赖未装时跳过而不让构建失败；装好依赖后必须移除该标记，否则真实故障会被吞。
+5. 磁盘约束：F 盘仅剩约 3.2GB，taro（webpack 系）与 tauri（Rust）依赖暂未安装，这是 taro/tauri 目前 optional 的直接原因。
+
 ## 15. 迁移路径
 
 1. **mocha 自身**先当试验田，建 5 端最小骨架（core 一个页面即可）。
