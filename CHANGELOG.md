@@ -7,3 +7,4 @@
 - 新增 Matcha Build 构建编排器（`@moruteaven/matcha`）：一条 `matcha build` 命令即可构建 web / uTools / ZTools / tauri / taro 五个端，产物统一输出到 `dist/`。
 - 新增 `build.config.ts` 作为唯一构建配置，各端不再各自复制构建脚本。
 - 新增构建元数据 `dist/build-manifest.json`，记录版本、产物大小与校验结果。
+- 小程序端（微信小程序 / H5）产物已打通，可直接导入开发者工具。

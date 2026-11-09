@@ -340,19 +340,25 @@ core/src/
 
 - pnpm workspace（`core` / `clients/*` / `packages/*`）+ `@moruteaven/matcha` 包。
 - `matcha build` / `dev` / `verify` / `clean` / `doctor` / `graph` 六个命令。
-- web / uTools / ZTools 三端构建通过，产物落在 `dist/web`、`dist/uTools`、`dist/ZTools`；`dist/build-manifest.json` 正常生成。
+- **五个端全部产出**：`dist/web`、`dist/uTools`、`dist/ZTools`、`dist/taro/weapp`、`dist/taro/h5`、`dist/tauri`（tauri 暂为前端资源，安装包待 Rust 侧）。
 - `matcha dev web` 起服务并返回 200（HMR 客户端注入正常）。
-- `pnpm build` 全量通过：三端产出，taro 按 optional 跳过，tauri 产出前端资源后提示未装 CLI。
-- `pnpm typecheck` 通过。
+- `pnpm build` 全量通过；`pnpm typecheck`（根 + taro）通过。
 - 门禁 4 条全绿：manifest-integrity / no-core-leak / env-leak / bom。
 
-实施中踩到并已修的点（补充进 §13 之外的实现细节）：
+实施中踩到并已修的点：
 
 1. `cac` 的 `parse()` 期望完整 `process.argv`（内部会 `slice(2)`），传 `argv.slice(2)` 会导致命令不匹配、静默输出 help。
 2. 资源（logo）必须在平台清单校验**之前**就位，否则 `plugin.json` 的 logo 引用校验必然失败——`applyAssets` 要排在 `applyManifest` 前。
 3. Windows 上 `execFile('pnpm')` 找不到可执行文件，要用 `pnpm.cmd`。
 4. `optional: true` 的 target 在依赖未装时跳过而不让构建失败；装好依赖后必须移除该标记，否则真实故障会被吞。
-5. 磁盘约束：F 盘仅剩约 3.2GB，taro（webpack 系）与 tauri（Rust）依赖暂未安装，这是 taro/tauri 目前 optional 的直接原因。
+5. matcha 的 runner 原本只报 "Command failed"，把子进程输出吞掉了。现已改为把 stdout/stderr 尾部带回错误信息——Taro 的编译详情走 stdout，退出信息走 stderr，两边都要看。
+6. **webpack 版本分裂**：Taro 4.3.2 的 peer 把 webpack 钉在 5.91.0，但其它包声明 `^5` 会让 pnpm 解析出 5.112（`EntryDependency` 已搬家、`ProgressPlugin` schema 更严），最终出现两个 `@tarojs/webpack5-runner` 实例。`overrides` 只管普通依赖不管 peer 解析，必须**删掉 `node_modules` 与 lockfile 重装**才能让全树只剩一个 webpack 实例。
+7. **Taro 需要 babel 处理 core 的 TS 源码**：`compile.include` 必须放在 `mini` 层级（顶层无效），把 `core/src` 纳入编译范围，否则 webpack 报 "no loaders are configured to process this file"。
+8. **Taro h5 需要 `src/index.html` 模板**：Taro 的 `H5WebpackPlugin` 只在模板存在时才挂 html-webpack-plugin，否则编译成功但没有 index.html。
+9. **PowerShell 写文件会带 BOM**：`Set-Content -Encoding UTF8` 在 PS 5.1 会写 BOM，导致 Taro 读取 package.json 时 JSON.parse 失败（`Unexpected token '﻿'`）。所有文件一律用 Node 或 write 工具写。
+10. **Taro 的编译错误默认不可见**：webpackbar 的 fancy reporter 会清屏，Taro 只在 `config.logger.stats === true` 时打印详情。已改用 `logger.quiet: true`（关掉清屏）配合 matcha 带回 stdout 的错误尾部。
+11. `pnpm install` 在 CI 环境下默认 `--frozen-lockfile`，改依赖后要加 `--no-frozen-lockfile`。
+12. 磁盘约束：F 盘约剩 3GB，taro（webpack 系）与 tauri（Rust）依赖是主要占用方。
 
 ## 15. 迁移路径
 

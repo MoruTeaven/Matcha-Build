@@ -79,8 +79,6 @@ export default defineBuildConfig({
       dir: 'clients/taro',
       outDir: 'dist/taro',
       platforms: ['weapp', 'h5'],
-      // taro 依赖较重（webpack 系），磁盘紧张时先不装；装好后把 optional 去掉
-      optional: true,
     },
 
     tauri: {

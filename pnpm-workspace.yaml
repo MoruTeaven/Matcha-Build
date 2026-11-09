@@ -4,4 +4,22 @@ packages:
   - packages/*
 
 allowBuilds:
+  '@parcel/watcher': true
+  '@swc/core': true
+  '@tarojs/binding': true
+  '@tarojs/cli': true
+  core-js: true
+  core-js-pure: true
   esbuild: true
+
+# Taro 4.3.2 的 peerDependencies 把 webpack 精确钉在 5.91.0；
+# 其它包声明 ^5 会让 pnpm 解析出 5.112（EntryDependency 已换路径、ProgressPlugin
+# schema 更严），webpackbar 会拿到错误副本。这里统一到 Taro 要求的版本。
+overrides:
+  webpack: 5.91.0
+
+# overrides 只管普通依赖，peer 解析仍会选出 5.112；这里强制 peer 也落到 5.91，
+# 否则会出现两个 @tarojs/webpack5-runner 实例（一个绑 5.112、一个绑 5.91）。
+peerDependencyRules:
+  overrides:
+    webpack: 5.91.0
