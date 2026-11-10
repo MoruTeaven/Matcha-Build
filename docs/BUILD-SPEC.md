@@ -35,7 +35,7 @@
 
 ```
 core/
-├─ package.json        # @mocha/core，exports 直指 src（源码直引，不预编译）
+├─ package.json        # @moruteaven/mocha-core，exports 直指 src（源码直引，不预编译）
 ├─ tsconfig.json
 ├─ assets/             # 跨端共享静态资产（logo 等，构建时按 assets 清单复制）
 └─ src/
@@ -49,7 +49,7 @@ core/
    └─ types/           # 共享类型（按需创建）
 ```
 
-- 端上只允许 `import ... from '@mocha/core'`（走 barrel）；**禁止** `@mocha/core/domain/greeting` 这类深层导入——barrel 之外的路径不保证稳定。
+- 端上只允许 `import ... from '@moruteaven/mocha-core'`（走 barrel）；**禁止** `@moruteaven/mocha-core/domain/greeting` 这类深层导入——barrel 之外的路径不保证稳定。
 - `src/` 下目录按需创建，但新目录必须先在本文档登记职责。
 - `assets/` 只放**跨端共享且被多端引用**的资产（路径相对仓库根写在 `build.config.ts` 的 `assets` 里）；端独有资产放端目录。
 
@@ -242,7 +242,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | 发生什么 | 实测结果 |
 | --- | --- |
 | TS/JSX 全部编译掉 | 产物 `.js` 里搜 `export type {` / `interface ` → **0 处** |
-| `@mocha/core` 被打包内联 | 全部产物搜 `@mocha/core` → **0 处残留** |
+| `@moruteaven/mocha-core` 被打包内联 | 全部产物搜 `@moruteaven/mocha-core` → **0 处残留** |
 | 构建期常量静态替换 | 产物里出现 `"版本 ","0.1.0-dev.1"," 路 平台 ","web"` —— `__APP_VERSION__` / `__PLATFORM__` 已变成字面量 |
 | 代码分割 + 压缩 + 内容哈希 | `assets/index-CKejpZps.js` 224.75 kB / gzip 70.21 kB |
 
@@ -289,7 +289,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | target 标识（`build.config.ts` 的 key） | 小写，与源码目录一致 | `utools` `ztools` `taro` `tauri` `web` |
 | npm 包 | `@moruteaven/<kebab>` | `@moruteaven/matchabuild` |
 | CLI 命令 | 包名末段 | `matcha` |
-| 共享包别名 | `@mocha/core`（项目名 + core） | — |
+| 共享包别名 | `@moruteaven/mocha-core`（项目名 + core） | — |
 
 **禁止**：同一个概念出现两种写法（`uTools` 作为 target key 或目录名一律小写，只有产物目录和对外文案用 `uTools`）。
 
@@ -310,7 +310,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | 门禁 | 拦什么 | 现状 |
 | --- | --- | --- |
 | `manifest-integrity` | 平台清单引用的文件不存在（logo/preload/main 断链） | ✅ 已实现 |
-| `no-core-leak` | 产物里残留 `@mocha/core` 源码引用或路径 | ✅ 已实现 |
+| `no-core-leak` | 产物里残留 `@moruteaven/mocha-core` 源码引用或路径 | ✅ 已实现 |
 | `env-leak` | 敏感环境变量值被打进产物 | ✅ 已实现 |
 | `bom` | 产物文本文件带 BOM（会让小程序/JSON 解析崩） | ✅ 已实现 |
 | `vendor-registry` | `tools/vendor/` 下有未登记或超限的文件 | ⬜ 待实现（§3.3 配套） |

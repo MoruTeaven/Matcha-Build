@@ -1,5 +1,5 @@
 {
-  "name": "@mocha/client-taro",
+  "name": "@moruteaven/mocha-client-taro",
   "version": "0.1.0-dev.1",
   "private": true,
   "type": "module",
@@ -9,7 +9,7 @@
     "dev:weapp": "taro build --type weapp --watch"
   },
   "dependencies": {
-    "@mocha/core": "workspace:*",
+    "@moruteaven/mocha-core": "workspace:*",
     "@tarojs/components": "^4.0.0",
     "@tarojs/helper": "^4.0.0",
     "@tarojs/plugin-framework-react": "^4.0.0",

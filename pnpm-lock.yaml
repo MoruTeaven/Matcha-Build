@@ -35,7 +35,7 @@ importers:
 
   clients/taro:
     dependencies:
-      '@mocha/core':
+      '@moruteaven/mocha-core':
         specifier: workspace:*
         version: link:../../core
       '@tarojs/components':
@@ -114,7 +114,7 @@ importers:
 
   clients/tauri:
     dependencies:
-      '@mocha/core':
+      '@moruteaven/mocha-core':
         specifier: workspace:*
         version: link:../../core
       react:
@@ -126,7 +126,7 @@ importers:
 
   clients/utools:
     dependencies:
-      '@mocha/core':
+      '@moruteaven/mocha-core':
         specifier: workspace:*
         version: link:../../core
       react:
@@ -138,7 +138,7 @@ importers:
 
   clients/web:
     dependencies:
-      '@mocha/core':
+      '@moruteaven/mocha-core':
         specifier: workspace:*
         version: link:../../core
       react:
@@ -150,7 +150,7 @@ importers:
 
   clients/ztools:
     dependencies:
-      '@mocha/core':
+      '@moruteaven/mocha-core':
         specifier: workspace:*
         version: link:../../core
       react:

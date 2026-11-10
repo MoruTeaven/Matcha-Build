@@ -1,4 +1,4 @@
-import { buildGreeting } from '@mocha/core';
+import { buildGreeting } from '@moruteaven/mocha-core';
 import { taroAdapter } from '../../adapter';
 import { Text, View } from '@tarojs/components';
 

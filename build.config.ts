@@ -20,7 +20,7 @@ export default defineBuildConfig({
 
   core: {
     root: 'core/src',
-    alias: '@mocha/core',
+    alias: '@moruteaven/mocha-core',
     mode: 'source',
   },
 

@@ -1,10 +1,10 @@
 {
-  "name": "@mocha/client-utools",
+  "name": "@moruteaven/mocha-client-utools",
   "version": "0.1.0-dev.1",
   "private": true,
   "type": "module",
   "dependencies": {
-    "@mocha/core": "workspace:*",
+    "@moruteaven/mocha-core": "workspace:*",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   }

@@ -1,4 +1,4 @@
-import type { PlatformAdapter } from '@mocha/core';
+import type { PlatformAdapter } from '@moruteaven/mocha-core';
 
 interface UtoolsApi {
   copyText?(text: string): boolean;

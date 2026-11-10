@@ -1,4 +1,4 @@
-import type { PlatformAdapter } from '@mocha/core';
+import type { PlatformAdapter } from '@moruteaven/mocha-core';
 
 interface ZtoolsApi {
   copyText?(text: string): boolean;

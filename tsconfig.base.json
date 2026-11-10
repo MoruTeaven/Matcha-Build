@@ -14,8 +14,8 @@
     "noEmit": true,
     "baseUrl": ".",
     "paths": {
-      "@mocha/core": ["./core/src/index.ts"],
-      "@mocha/core/*": ["./core/src/*"]
+      "@moruteaven/mocha-core": ["./core/src/index.ts"],
+      "@moruteaven/mocha-core/*": ["./core/src/*"]
     }
   },
   "exclude": ["node_modules", "dist"]

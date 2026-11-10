@@ -1,4 +1,4 @@
-import { App } from '@mocha/core';
+import { App } from '@moruteaven/mocha-core';
 import { createRoot } from 'react-dom/client';
 import { webAdapter } from './adapter';
 

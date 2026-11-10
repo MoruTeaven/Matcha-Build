@@ -57,7 +57,7 @@ mocha/
 ├─ build.config.ts             # ★ 单一构建配置
 ├─ CHANGELOG.md                # 用户可见更新记录（规则见 §11）
 ├─ core/                       # 唯一业务与 UI 真相源
-│  ├─ package.json             # @mocha/core
+│  ├─ package.json             # @moruteaven/mocha-core
 │  └─ src/
 │     ├─ domain/               # 纯 TS：类型、状态机、纯函数（禁 DOM / 平台 API）
 │     ├─ ui/                   # 跨端 React 组件（Taro 兼容子集）
@@ -117,7 +117,7 @@ export default defineBuildConfig({
   },
   core: {
     root: 'core/src',
-    alias: '@mocha/core',             // 由 matcha 注入到各端 Vite / TS paths
+    alias: '@moruteaven/mocha-core',             // 由 matcha 注入到各端 Vite / TS paths
   },
   outDir: 'dist',
   targets: {
@@ -289,7 +289,7 @@ core/src/
 
 - 每个 client 只写三样：入口（`main.tsx`）、`AdapterProvider`（实现）、品牌文件（`plugin.json` / `logo.png` / `index.html`）。
 - 端专属页面放 `clients/<x>/src/pages/`，由路由或条件渲染挂载；**不允许回灌到 core**。
-- 具体机制：`runner: vite` 时 `@mocha/core` 源码直引（HMR 完整）；发布态需要发包时再单独构建 core 产物。两种模式由配置 `core.mode: 'source' | 'built'` 决定。
+- 具体机制：`runner: vite` 时 `@moruteaven/mocha-core` 源码直引（HMR 完整）；发布态需要发包时再单独构建 core 产物。两种模式由配置 `core.mode: 'source' | 'built'` 决定。
 
 ## 11. 版本与更新记录
 
@@ -303,7 +303,7 @@ core/src/
 | 门禁 | 默认 | 作用 |
 | --- | --- | --- |
 | `manifest-integrity` | 开 | 平台清单引用的文件必须存在 |
-| `no-core-leak` | 开 | 产物无 `../core/src/` 重写痕迹、无未解析 `@mocha/core` |
+| `no-core-leak` | 开 | 产物无 `../core/src/` 重写痕迹、无未解析 `@moruteaven/mocha-core` |
 | `env-leak` | 开 | 产物内不含未白名单的环境变量值 |
 | `bom` | 开 | 文本文件不得带 UTF-8 BOM（PowerShell 时代的老坑） |
 | `size-budget` | 开 | 单端 JS 总量与首屏资源超阈值即失败（阈值在配置） |
