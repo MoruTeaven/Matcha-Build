@@ -18,6 +18,7 @@
 | 目录 | 放什么 | 进 git | 可随时删除 | 谁能写 |
 | --- | --- | --- | --- | --- |
 | `core/` | 跨端共享的业务与 UI 源码（TS/TSX） | ✅ | ❌ | 人 |
+| `core/src/ui/primitives/` | 跨端基础组件（Box/Text/Button…），各端注入实现 | ✅ | ❌ | 人 |
 | `clients/<platform>/` | 端适配层：入口、平台清单、preload | ✅ | ❌ | 人 |
 | `packages/<tool>/` | 自研构建器/工具包（可发 npm） | ✅ | ❌ | 人 |
 | `tools/vendor/<name>/` | **非 npm 的第三方脚本/二进制**（见 §3.3） | ✅（须登记） | ❌ | 人，且必须登记 |
@@ -99,6 +100,43 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 - 不检测、不自动下载、不要求进 git。
 - 构建产物必须能在**没有**这些工具的情况下产出（产物是标准格式）。
 
+### 3.5 第三方 UI 组件库（分级准入，容易翻车的地方）
+
+**先看实测事实**：把 core 里的 `<main>/<h1>/<p>/<button>` 直接给 taro 端构建，**编译不报错**，产物 `index.js` 里是 `jsxs("main", {...})`、`jsx("h1", ...)`、`jsx("p", ...)`、`jsx("button", ...)`——Web 标签原样进了小程序包，而 `view`/`text` 出现 **0 次**。小程序不认识这些标签，运行时才暴露问题。
+
+组件库是同一问题的放大版，所以必须先分级再准入：
+
+| 级别 | 判据 | 典型例子 | 允许进入 |
+| --- | --- | --- | --- |
+| **L1 纯逻辑** | 不渲染、不碰 `document`/`window` | dayjs、zod、clsx、lodash-es | `core/src/domain` · **五端通用** |
+| **L2 跨端渲染** | 支持小程序，或只输出跨端基础标签 | `@tarojs/components`、NutUI-React-Taro、taro-ui、自研 primitives | `core/src/ui` · **五端通用** |
+| **L3 Web-only** | 依赖 DOM / React-DOM，输出 `div`/`span` 等 | antd、`@radix-ui/*`、MUI、framer-motion 的 DOM 部分 | **仅** `clients/web\|utools\|ztools\|tauri` 的端专属页面，**禁止进 core** |
+
+判定为 L3 的三条（任一命中即 L3）：
+
+1. 源码里 `import 'react-dom'` 或直接访问 `document` / `window` / `HTMLElement`
+2. 渲染结果中出现 Web 原生标签
+3. README 明确只支持浏览器
+
+`core/src/ui` 的硬约束：
+
+- **禁止**原生 Web 标签（`div`/`span`/`p`/`h1`~`h6`/`button`/`input`/`ul`/`li`/`a`/`img`…）。
+- **必须**通过 `core/src/ui/primitives/` 提供的跨端基础组件（`Box`/`Stack`/`Text`/`Button`/`Icon`）排版，各端在 `clients/<target>/src/ui/` 注入实现。
+- **禁止** `import 'react-dom'` 或任何 `react-dom/*` 子路径。
+- 需要平台差异时走 `PlatformAdapter` 接口，不在 UI 里 `if (平台 === ...)`。
+
+样式与图标：
+
+- 优先选**自带 Taro 适配**的 L2 库；只支持 Web 的库即使功能更好也不得进 core。
+- CSS 变量可用，但小程序没有 `:root`，用 `page`/根 `view` 承载变量。
+- **SVG 图标在小程序不可用**：图标统一走 iconfont 或 data-URI `<Image>`，不用 emoji（呼应前端规范）。
+
+组件库的存放与打包（与 §3.1 一致）：
+
+- 一律 npm 依赖 → `node_modules/`，**禁止**把组件库源码 vendoring 进仓库。
+- 构建期 tree-shake 后**内联进各端产物**，产物里不保留组件库的运行时引用（`no-core-leak` 同类检查）。
+- 组件库也参与 peer 解析：React 19 会让依赖 `findDOMNode` 的库失效（Taro 4.3 h5 的 `findDOMNode` 警告即此类），升级 React 前必须核对该库的兼容性。
+
 ---
 
 ## 四、产物契约（构建后到底长什么样）
@@ -173,6 +211,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | `env-leak` | 敏感环境变量值被打进产物 | ✅ 已实现 |
 | `bom` | 产物文本文件带 BOM（会让小程序/JSON 解析崩） | ✅ 已实现 |
 | `vendor-registry` | `tools/vendor/` 下有未登记或超限的文件 | ⬜ 待实现（§3.3 配套） |
+| `shared-ui-cross-platform` | `core/src/ui` 里出现 Web 原生标签或 `import react-dom`（见 §3.5） | ⬜ 待实现 |
 | `size-budget` | 单端产物超过预算 | ⬜ 待实现 |
 | `no-node-modules-ref` | 产物里出现 `node_modules` 路径 | ⬜ 待实现（合并进 `no-core-leak`） |
 
@@ -203,6 +242,8 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 8. ❌ 把 `dist/` 或 `node_modules/` 提交进 git。
 9. ❌ 用 GPL/AGPL 的第三方代码做分发产物。
 10. ❌ 跳过门禁且不写理由。
+11. ❌ 在 `core/src/ui` 里写 Web 原生标签（实测会原样进小程序包，编译期不报错）。
+12. ❌ 让 L3（Web-only）组件库进入 `core`（见 §3.5）。
 
 ---
 
