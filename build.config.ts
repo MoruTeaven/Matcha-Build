@@ -85,7 +85,8 @@ export default defineBuildConfig({
     tauri: {
       runner: 'tauri',
       dir: 'clients/tauri',
-      outDir: 'dist/tauri',
+      // 预建平台层：现只有桌面端，将来接 iOS/Android 时产物落 dist/tauri/<mobile-platform>/
+      outDir: 'dist/tauri/desktop',
       plugins: [react()],
       base: '/',
       env: { VITE_PLATFORM: 'tauri' },

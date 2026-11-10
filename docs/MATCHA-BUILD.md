@@ -152,7 +152,7 @@ export default defineBuildConfig({
     tauri: {
       runner: 'tauri',
       dir: 'clients/tauri',
-      outDir: 'dist/tauri',
+      outDir: 'dist/tauri/desktop',
       bundle: ['nsis', 'msi', 'dmg', 'app'],
     },
     taro: {
@@ -235,7 +235,7 @@ vite runner 是配置工厂：同构的 web/uTools/ZTools 只差 `base`、`manif
 | `dist/web` | `index.html`、`assets/*` | `base` 正确；无 `../core/` 残留；无 sourcemap（prod） |
 | `dist/uTools` | `index.html`、`plugin.json`、`preload.js`、`package.json{type:commonjs}`、`logo.png`、`assets/*` | `plugin.json` 的 `main`/`preload`/`logo` 指向的文件存在 |
 | `dist/ZTools` | 同 uTools（按 ZTools 规范确认） | 同上 |
-| `dist/tauri` | 前端产物 + `bundle/` 安装包 | `src-tauri/tauri.conf.json` 的 `frontendDist` 指向正确 |
+| `dist/tauri/desktop` | 前端产物 + `bundle/` 安装包 | `src-tauri/tauri.conf.json` 的 `frontendDist` 指向正确 |
 | `dist/taro/weapp` | `app.json`、`app.js`、`app.wxss`、`pages/**` | `project.config.json` 的 `miniprogramRoot` 对齐 |
 | `dist/taro/h5` | `index.html`、`static/**` | `publicPath` 与部署路径一致 |
 
@@ -316,7 +316,7 @@ core/src/
 ## 13. 已知坑与对策
 
 1. **Taro 的 `outputRoot` 指向 workspace 外部**需要实测；若不行，taro runner 负责构建后 move 到 `dist/taro/<platform>`（不动 Taro 配置）。
-2. **Tauri 的 `frontendDist`** 可以用相对路径指到 `../../dist/tauri`，但 `beforeBuildCommand` 要改成 `matcha build tauri --frontend-only`，否则递归。
+2. **Tauri 的 `frontendDist`** 可以用相对路径指到 `../../dist/tauri/desktop`，但 `beforeBuildCommand` 要改成 `matcha build tauri --frontend-only`，否则递归。
 3. **Vite 输出到项目外目录**会警告 `emptyOutDir`；由 matcha 先清空、Vite 传 `emptyOutDir: false`。
 4. **uTools/ZTools 的 `preload.js`** 在 `contextIsolation: false` 下禁止调 `contextBridge`，否则每次启动刷错误（图片工具箱踩过）。
 5. **`package.json{type:commonjs}`** 必须生成在 dist 里，否则 preload.js 被根 `"type": "module"` 当 ESM 解析。
@@ -340,7 +340,7 @@ core/src/
 
 - pnpm workspace（`core` / `clients/*` / `packages/*`）+ `@moruteaven/matchabuild` 包。
 - `matcha build` / `dev` / `verify` / `clean` / `doctor` / `graph` 六个命令。
-- **五个端全部产出**：`dist/web`、`dist/uTools`、`dist/ZTools`、`dist/taro/weapp`、`dist/taro/h5`、`dist/tauri`（tauri 暂为前端资源，安装包待 Rust 侧）。
+- **五个端全部产出**：`dist/web`、`dist/uTools`、`dist/ZTools`、`dist/taro/weapp`、`dist/taro/h5`、`dist/tauri/desktop`（tauri 暂为前端资源，安装包待 Rust 侧）。
 - `matcha dev web` 起服务并返回 200（HMR 客户端注入正常）。
 - `pnpm build` 全量通过；`pnpm typecheck`（根 + taro）通过。
 - 门禁 4 条全绿：manifest-integrity / no-core-leak / env-leak / bom。

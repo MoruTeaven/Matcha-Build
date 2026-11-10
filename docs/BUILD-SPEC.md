@@ -151,9 +151,11 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | taro | `dist/taro/weapp/` | `app.json` `app.js` `app.wxss` `project.config.json` `pages/**` | 微信小程序代码包 | 微信开发者工具「导入项目」选此目录 |
 | taro | `dist/taro/tt/` | `app.json` `app.js` `project.config.json` `pages/**` `*.ttml` `*.sjs` | 抖音小程序代码包 | 抖音开发者工具「导入项目」选此目录 |
 | taro | `dist/taro/h5/` | `index.html` + `js/*.js` | 静态站点 | 同 web |
-| tauri | `dist/tauri/` | `index.html` + `assets/*.js` | 前端资源 | 由 Tauri 打进安装包 |
+| tauri | `dist/tauri/desktop/` | `index.html` + `assets/*.js` | 前端资源 | 由 Tauri 打进安装包 |
 
 **多平台 runner 的产物层级规则**：一个 target 内含多个平台时，产物按 `dist/<target>/<platform>/` 分第二层目录（taro 的 `weapp`/`tt`/`h5`）。平台列表写在 `build.config.ts` 该 target 的 `platforms` 里，加平台 = 加一个字符串。**不允许**把多个平台产物混在同一层，也不允许把平台名写进文件名（`weapp.app.js` 这种）。
+
+**预建层级原则**：runner 设计上支持多平台的（tauri 有桌面/移动之分），**即使当前只有一个平台也必须提前建第二层**——tauri 现在就落 `dist/tauri/desktop/`，将来接 iOS/Android 时产物落 `dist/tauri/<mobile>/`，结构零迁移。判断标准：runner 的能力是平台族（taro、tauri）还是单一平台（vite 系的 web/uTools/ZTools）。平台族即使单平台也建层，单一平台不建。
 
 **平台项目配置模板**：各小程序平台的项目配置模板放在 `clients/taro/project.<平台>.json`（`project.config.json`=微信、`project.tt.json`=抖音），由 Taro 构建时复制进产物目录并按该平台工具认的名字落盘。模板里的 `appid` 是平台分配的应用 ID，不写死业务信息。
 
@@ -178,7 +180,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 - **uTools / ZTools**：`dist/uTools` 整个目录就是插件本体。`plugin.json` 里的 `main`/`logo`/`preload` 三个相对路径都指向同目录下真实存在的文件（门禁 `manifest-integrity` 会逐个校验），`package.json` 被强制写成 `{"type":"commonjs"}` 以适配 uTools 的 CJS 预加载脚本。
 - **taro weapp**：`dist/taro/weapp` 是标准小程序代码包，`app.json` 声明页面路由，`pages/index/index.wxml` 是编译出来的模板（不是 JSX）。微信开发者工具导入该目录即可预览。
 - **taro h5**：`index.html` 里注入了 rem 适配脚本（`documentElement.style.fontSize` 按 750 设计稿换算），这是 Taro 的移动端适配逻辑，不需要我们手写。
-- **tauri**：`dist/tauri` 是前端资源，最终由 Tauri 与 Rust 二进制合成安装包（当前 `frontendDist` 指向它）。
+- **tauri**：`dist/tauri/desktop` 是前端资源，最终由 Tauri 与 Rust 二进制合成安装包（当前 `frontendDist` 指向它）。
 
 ### 5.1 组件在产物中的形态（产物里没有"组件目录"这个概念）
 
