@@ -1,10 +1,11 @@
 import { buildGreeting } from '@mocha/core';
+import { taroAdapter } from '../../adapter';
 import { Text, View } from '@tarojs/components';
 
 export default function Index() {
   return (
     <View>
-      <Text>{buildGreeting('小程序')}</Text>
+      <Text>{buildGreeting(taroAdapter.label)}</Text>
     </View>
   );
 }

@@ -29,6 +29,78 @@
 
 **铁律**：`dist/` 与 `node_modules/` 必须同时在 `.gitignore` 里。任何一次 `git status` 出现这两个目录下的未跟踪文件，说明规则被破坏。
 
+### 2.1 core 与 clients 的内部排列
+
+**`core/` —— 共享层，唯一真相源**：
+
+```
+core/
+├─ package.json        # @mocha/core，exports 直指 src（源码直引，不预编译）
+├─ tsconfig.json
+├─ assets/             # 跨端共享静态资产（logo 等，构建时按 assets 清单复制）
+└─ src/
+   ├─ index.ts         # 唯一出口（barrel）+ 构建期全局变量声明（declare global）
+   ├─ domain/          # 纯业务逻辑（L1：零渲染、零平台依赖）
+   ├─ ui/              # 跨端组件（只许 L2，见 §3.5；禁止 Web 原生标签）
+   │  └─ primitives/   # 跨端基础组件 Box/Stack/Text/Button/Icon（规划中，见看板卡）
+   ├─ platform/        # 平台契约：只有 interface/type，实现一律在各端 adapter
+   ├─ hooks/           # 跨端 hooks（按需创建）
+   ├─ services/        # 外部服务对接（按需创建）
+   └─ types/           # 共享类型（按需创建）
+```
+
+- 端上只允许 `import ... from '@mocha/core'`（走 barrel）；**禁止** `@mocha/core/domain/greeting` 这类深层导入——barrel 之外的路径不保证稳定。
+- `src/` 下目录按需创建，但新目录必须先在本文档登记职责。
+- `assets/` 只放**跨端共享且被多端引用**的资产（路径相对仓库根写在 `build.config.ts` 的 `assets` 里）；端独有资产放端目录。
+
+**`clients/<platform>/` —— 端适配层（目录名小写），三种形态按 runner 区分**：
+
+vite 系（web / utools / ztools）：
+
+```
+clients/<platform>/
+├─ package.json
+├─ index.html          # vite 入口模板（放端根）
+├─ src/
+│  ├─ main.tsx         # 入口（vite 约定名）
+│  ├─ adapter.ts       # PlatformAdapter 实现——每端必有
+│  └─ ...              # 端专属页面/组件（允许用 L3 库）
+└─ [平台清单]           # utools/ztools：plugin.json + preload.js（端根，构建时复制进产物）
+```
+
+taro：
+
+```
+clients/taro/
+├─ package.json / tsconfig.json / babel.config.cjs
+├─ config/             # taro 构建配置（index/dev/prod.ts，框架约定位置）
+├─ project.<平台>.json  # 各小程序平台项目配置模板（project.config.json=微信、project.tt.json=抖音）
+└─ src/
+   ├─ app.tsx + app.config.ts   # taro 入口（框架约定名）
+   ├─ index.html       # h5 模板（taro 约定放 src/）
+   ├─ adapter.ts       # PlatformAdapter 实现
+   └─ pages/<page>/    # 页面（页面配置与页面同目录）
+```
+
+tauri：
+
+```
+clients/tauri/
+├─ package.json / index.html
+├─ src/
+│  ├─ main.tsx
+│  └─ adapter.ts
+└─ src-tauri/          # Rust 侧，结构由 Cargo/tauri 约定决定，不套用本规范
+```
+
+通用规则：
+
+1. **入口文件名随框架约定**（vite→`main.tsx`、taro→`app.tsx`），不强求跨端统一；模板文件位置同理（vite 的 `index.html` 在端根，taro 的在 `src/`）。
+2. **`adapter.ts` 每端必有**，是唯一允许 import 平台 SDK / 平台 API 的文件；core 与其余 src 文件不得触碰平台 API。平台差异统一走 `PlatformAdapter` 接口，不在业务代码里 `if (平台 === ...)`。
+3. **"直接复制"的文件放端根，"参与编译"的代码进 `src/`**：平台清单（`plugin.json`）、`preload.js`、项目配置模板都在端根；所有 `.ts`/`.tsx` 都在 `src/`。
+4. 端目录内**禁止**出现构建脚本（`vite.config.ts`、`build.sh` 等）——构建逻辑只允许在 matcha 与框架约定的 `config/`（taro）里。
+5. 端专属页面允许用 L3（Web-only）库，但 **taro 的 `src/pages` 只许 L2**（§3.5）。
+
 ---
 
 ## 三、第三方代码的四个位置（本规范的核心）

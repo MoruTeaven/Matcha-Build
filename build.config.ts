@@ -53,7 +53,8 @@ export default defineBuildConfig({
         generate: { 'package.json': { type: 'commonjs' } },
         require: ['plugin.json', 'preload.js', 'logo.png'],
       },
-      assets: ['logo.png'],
+      // 共享资产统一住 core/assets/（路径相对仓库根解析）
+      assets: ['core/assets/logo.png'],
     },
 
     ztools: {
@@ -71,7 +72,7 @@ export default defineBuildConfig({
         generate: { 'package.json': { type: 'commonjs' } },
         require: ['plugin.json', 'preload.js', 'logo.png'],
       },
-      assets: ['logo.png'],
+      assets: ['core/assets/logo.png'],
     },
 
     taro: {
