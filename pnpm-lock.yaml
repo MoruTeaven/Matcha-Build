@@ -11,7 +11,7 @@ importers:
 
   .:
     devDependencies:
-      '@moruteaven/matcha':
+      '@moruteaven/matchabuild':
         specifier: workspace:*
         version: link:packages/matcha
       '@types/react':

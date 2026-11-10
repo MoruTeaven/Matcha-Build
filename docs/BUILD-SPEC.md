@@ -1,7 +1,7 @@
 # 构建统一规范（Build Spec）
 
 > 版本 v1 · 制定日期 2026-11-10 · 适用于所有使用 Matcha Build 构建的项目
-> 实现载体：`@moruteaven/matcha`（本仓库 `packages/matcha`），配置唯一真相源 `build.config.ts`
+> 实现载体：`@moruteaven/matchabuild`（本仓库 `packages/matcha`），配置唯一真相源 `build.config.ts`
 
 ---
 
@@ -58,8 +58,8 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 ### 3.2 自研构建逻辑 → `packages/<tool>/`（入库，可发 npm）
 
 - 我们自己的构建器是**源码**，不是第三方脚本，所以入库。
-- 单包发布：`packages/matcha` → `@moruteaven/matcha`，CLI 命令 `matcha`。
-- 各项目通过 `devDependencies: { "@moruteaven/matcha": "workspace:*" }`（同仓）或版本号（跨仓）引用。
+- 单包发布：`packages/matcha` → `@moruteaven/matchabuild`，CLI 命令 `matcha`。
+- 各项目通过 `devDependencies: { "@moruteaven/matchabuild": "workspace:*" }`（同仓）或版本号（跨仓）引用。
 - **禁止**把 matcha 的代码复制到各项目里改成 `scripts/build.mjs`。
 
 ### 3.3 非 npm 的第三方脚本/二进制 → `tools/vendor/<name>/`（入库，**必须登记**）
@@ -208,7 +208,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | 源码目录 | 小写，无分隔 | `clients/utools` `clients/ztools` |
 | 产物目录 | 平台对外写法 | `dist/uTools` `dist/ZTools` |
 | target 标识（`build.config.ts` 的 key） | 小写，与源码目录一致 | `utools` `ztools` `taro` `tauri` `web` |
-| npm 包 | `@moruteaven/<kebab>` | `@moruteaven/matcha` |
+| npm 包 | `@moruteaven/<kebab>` | `@moruteaven/matchabuild` |
 | CLI 命令 | 包名末段 | `matcha` |
 | 共享包别名 | `@mocha/core`（项目名 + core） | — |
 

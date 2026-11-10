@@ -25,7 +25,7 @@
 1. 单一命令构建任意端，单一配置真相源。
 2. 产物结构固定、可校验、可被 CI 与部署脚本直接消费。
 3. 平台差异收敛到 `adapter` + `manifest` 插件，不再扩散到构建配置。
-4. 包本身可复用：`@moruteaven/matcha` 发布后，其它仓库只保留 `build.config.ts` 与少量清单文件。
+4. 包本身可复用：`@moruteaven/matchabuild` 发布后，其它仓库只保留 `build.config.ts` 与少量清单文件。
 
 ### 非目标
 
@@ -40,7 +40,7 @@
 | --- | --- | --- |
 | 项目 | mocha | 当前工作区名 |
 | 构建工具 | Matcha Build | 显示名 |
-| npm 包 | `@moruteaven/matcha` | scope 目前只有 `@moruteaven` |
+| npm 包 | `@moruteaven/matchabuild` | scope 目前只有 `@moruteaven` |
 | CLI | `matcha` | `npx matcha` / `pnpm exec matcha` |
 | 配置文件 | `build.config.ts` | 项目根目录 |
 | 产物元数据 | `dist/build-manifest.json` | 构建后生成 |
@@ -70,7 +70,7 @@ mocha/
 │  ├─ tauri/                   # src/ + src-tauri/
 │  └─ taro/                    # config/ + src/（weapp / h5）
 ├─ packages/
-│  └─ matcha/                  # ★ 构建工具本体（@moruteaven/matcha）
+│  └─ matcha/                  # ★ 构建工具本体（@moruteaven/matchabuild）
 │     ├─ src/
 │     │  ├─ index.ts           # defineBuildConfig + 编程 API
 │     │  ├─ cli.ts             # matcha <command>
@@ -107,7 +107,7 @@ mocha/
 
 ```ts
 // build.config.ts
-import { defineBuildConfig } from '@moruteaven/matcha';
+import { defineBuildConfig } from '@moruteaven/matchabuild';
 
 export default defineBuildConfig({
   app: {
@@ -332,13 +332,13 @@ core/src/
 | P0 | matcha 包骨架（config / CLI / plan / vite runner）+ 三端跑通 + `manifest-integrity`、`no-core-leak` 门禁 + `build-manifest.json` | `matcha build web utools ztools` 成功；三端产物可加载运行；`matcha verify` 全绿 |
 | P1 | taro runner（weapp/h5）、tauri runner（前端 + 打包） | `matcha build taro tauri` 产出可用产物；小程序可导入开发者工具；桌面端能出安装包 |
 | P2 | `package` 命令、`size-budget` / `preload-smoke` / `bundle-eval` 门禁、`doctor` | `matcha package utools` 出可分发包；门禁在故意破坏时能红 |
-| P3 | 发布 `@moruteaven/matcha`，迁移现有仓库 | 至少 1 个现有仓库改为只留 `build.config.ts`，构建结果与旧脚本一致 |
+| P3 | 发布 `@moruteaven/matchabuild`，迁移现有仓库 | 至少 1 个现有仓库改为只留 `build.config.ts`，构建结果与旧脚本一致 |
 
 ### 14.1 实施记录（2026-11-09，P0）
 
 已完成并实测：
 
-- pnpm workspace（`core` / `clients/*` / `packages/*`）+ `@moruteaven/matcha` 包。
+- pnpm workspace（`core` / `clients/*` / `packages/*`）+ `@moruteaven/matchabuild` 包。
 - `matcha build` / `dev` / `verify` / `clean` / `doctor` / `graph` 六个命令。
 - **五个端全部产出**：`dist/web`、`dist/uTools`、`dist/ZTools`、`dist/taro/weapp`、`dist/taro/h5`、`dist/tauri`（tauri 暂为前端资源，安装包待 Rust 侧）。
 - `matcha dev web` 起服务并返回 200（HMR 客户端注入正常）。
@@ -371,7 +371,7 @@ core/src/
 
 ## 16. 待确认
 
-- [ ] 包名与 CLI 名是否就用 `@moruteaven/matcha` / `matcha`。
+- [ ] 包名与 CLI 名是否就用 `@moruteaven/matchabuild` / `matcha`。
 - [ ] ZTools 的插件清单规范与能力 API（矩阵里两格「待确认」）。
 - [ ] 首期是否允许「空骨架」只跑通构建、不含真实业务页面。
 - [ ] `size-budget` 的初始阈值（先给默认值，跑一轮后按实际调）。

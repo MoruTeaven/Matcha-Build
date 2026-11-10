@@ -1,4 +1,4 @@
-import { defineBuildConfig } from '@moruteaven/matcha';
+import { defineBuildConfig } from '@moruteaven/matchabuild';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -6,7 +6,7 @@ import react from '@vitejs/plugin-react';
  *
  * 新增一个端 = 在 targets 里加一条记录，不需要复制 vite.config.ts /
  * copy-assets.mjs / package.json{type:commonjs} 生成逻辑：那些都由
- * @moruteaven/matcha 的 manifest 步骤统一处理。
+ * @moruteaven/matchabuild 的 manifest 步骤统一处理。
  *
  * 源码目录用小写（clients/utools、clients/ztools），产物用平台规范名
  * （dist/uTools、dist/ZTools），映射只写在 outDir。
