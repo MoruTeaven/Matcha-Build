@@ -1,6 +1,22 @@
 export { App } from './ui/App';
 export type { PlatformAdapter } from './platform/adapter';
 export { buildGreeting } from './domain/greeting';
+export {
+  Stack,
+  Text,
+  Button,
+  Box,
+  installPrimitives,
+} from './ui/primitives';
+export type {
+  StackProps,
+  TextProps,
+  ButtonProps,
+  BoxProps,
+  TextSize,
+  StackDirection,
+  PrimitivesHost,
+} from './ui/primitives';
 
 declare global {
   /**

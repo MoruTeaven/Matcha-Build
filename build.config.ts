@@ -100,6 +100,6 @@ export default defineBuildConfig({
   },
 
   gates: {
-    enabled: ['manifest-integrity', 'no-core-leak', 'env-leak', 'bom'],
+    enabled: ['manifest-integrity', 'no-core-leak', 'env-leak', 'bom', 'shared-ui-cross-platform'],
   },
 });

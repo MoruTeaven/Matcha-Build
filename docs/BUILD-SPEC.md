@@ -42,7 +42,8 @@ core/
    ├─ index.ts         # 唯一出口（barrel）+ 构建期全局变量声明（declare global）
    ├─ domain/          # 纯业务逻辑（L1：零渲染、零平台依赖）
    ├─ ui/              # 跨端组件（只许 L2，见 §3.5；禁止 Web 原生标签）
-   │  └─ primitives/   # 跨端基础组件 Box/Stack/Text/Button/Icon（规划中，见看板卡）
+   │  └─ primitives/   # UI 契约：contract.ts（类型）/ host.ts（装配）/ index.ts（语义组件），
+   │                   #   实现由端注入——DOM 版在 @moruteaven/mocha-ui-dom，taro 版在端 src/ui/
    ├─ platform/        # 平台契约：只有 interface/type，实现一律在各端 adapter
    ├─ hooks/           # 跨端 hooks（按需创建）
    ├─ services/        # 外部服务对接（按需创建）
@@ -245,6 +246,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | `@moruteaven/mocha-core` 被打包内联 | 全部产物搜 `@moruteaven/mocha-core` → **0 处残留** |
 | 构建期常量静态替换 | 产物里出现 `"版本 ","0.1.0-dev.1"," 路 平台 ","web"` —— `__APP_VERSION__` / `__PLATFORM__` 已变成字面量 |
 | 代码分割 + 压缩 + 内容哈希 | `assets/index-CKejpZps.js` 224.75 kB / gzip 70.21 kB |
+| 语义组件跨端翻译（primitives） | App（Stack/Text/Button）渲染进微信小程序后，产物搜 `"main"`/`"h1"`/`"button"` → **0 处**；`flexDirection`（taro 版实现）在 app.js 就位 |
 
 所以：
 
@@ -314,7 +316,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | `env-leak` | 敏感环境变量值被打进产物 | ✅ 已实现 |
 | `bom` | 产物文本文件带 BOM（会让小程序/JSON 解析崩） | ✅ 已实现 |
 | `vendor-registry` | `tools/vendor/` 下有未登记或超限的文件 | ⬜ 待实现（§3.3 配套） |
-| `shared-ui-cross-platform` | `core/src/ui` 里出现 Web 原生标签或 `import react-dom`（见 §3.5） | ⬜ 待实现 |
+| `shared-ui-cross-platform` | `core/src/ui` 里出现 Web 原生标签（小写 JSX 标签）或 `import react-dom`（见 §3.5） | ✅ 已实现 |
 | `size-budget` | 单端产物超过预算 | ⬜ 待实现 |
 | `no-node-modules-ref` | 产物里出现 `node_modules` 路径 | ⬜ 待实现（合并进 `no-core-leak`） |
 
