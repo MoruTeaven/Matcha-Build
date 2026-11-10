@@ -78,7 +78,8 @@ export default defineBuildConfig({
       runner: 'taro',
       dir: 'clients/taro',
       outDir: 'dist/taro',
-      platforms: ['weapp', 'h5'],
+      // 每个平台产物按 dist/taro/<platform> 归集：weapp（微信）/ tt（抖音）/ h5
+      platforms: ['weapp', 'h5', 'tt'],
     },
 
     tauri: {

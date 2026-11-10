@@ -53,6 +53,9 @@ importers:
       '@tarojs/plugin-platform-h5':
         specifier: ^4.0.0
         version: 4.3.2(c990c538b0bd463acae388248e065168)
+      '@tarojs/plugin-platform-tt':
+        specifier: ^4.3.2
+        version: 4.3.2(@tarojs/service@4.3.2)(@tarojs/shared@4.3.2)
       '@tarojs/plugin-platform-weapp':
         specifier: ^4.0.0
         version: 4.3.2(@tarojs/service@4.3.2)(@tarojs/shared@4.3.2)
@@ -2035,6 +2038,13 @@ packages:
 
   '@tarojs/plugin-platform-h5@4.3.2':
     resolution: {integrity: sha512-qOjeEpEA4hPYTemyrqAFBKpomh5BZowvPXzPj3FP0RlzP7LlTN7SJeMoWks6hw2uuDSxJZkrlgH6ZoHEqAl7hQ==}
+
+  '@tarojs/plugin-platform-tt@4.3.2':
+    resolution: {integrity: sha512-oobOI9Ygjl9rUrQ8cF4NpltSF+qAd8W5aubkZ4YMRC6N6aFNjoQlVWWj4Vhtd88b7EbRu2aDbbj9v9FDHMH8tA==}
+    engines: {node: '>= 18'}
+    peerDependencies:
+      '@tarojs/service': 4.3.2
+      '@tarojs/shared': 4.3.2
 
   '@tarojs/plugin-platform-weapp@4.3.2':
     resolution: {integrity: sha512-o7UvLaJyURtrylUVhdN8XpFt4dj903CP4ycsXnLuAxPPStuC3QqVwfb2jtz25KTyENokGlJB6/Nk3YRM3iCgjg==}
@@ -7787,6 +7797,12 @@ snapshots:
       - webpack
       - webpack-chain
       - webpack-dev-server
+
+  '@tarojs/plugin-platform-tt@4.3.2(@tarojs/service@4.3.2)(@tarojs/shared@4.3.2)':
+    dependencies:
+      '@tarojs/service': 4.3.2
+      '@tarojs/shared': 4.3.2
+      webpack-sources: 3.7.0
 
   '@tarojs/plugin-platform-weapp@4.3.2(@tarojs/service@4.3.2)(@tarojs/shared@4.3.2)':
     dependencies:

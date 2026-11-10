@@ -149,8 +149,13 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | uTools | `dist/uTools/` | `plugin.json` `preload.js` `index.html` `logo.png` `assets/*.js` `package.json` | uTools 插件包 | 整个目录打包即插件 |
 | ZTools | `dist/ZTools/` | 同上 | ZTools 插件包 | 同上 |
 | taro | `dist/taro/weapp/` | `app.json` `app.js` `app.wxss` `project.config.json` `pages/**` | 微信小程序代码包 | 微信开发者工具「导入项目」选此目录 |
+| taro | `dist/taro/tt/` | `app.json` `app.js` `project.config.json` `pages/**` `*.ttml` `*.sjs` | 抖音小程序代码包 | 抖音开发者工具「导入项目」选此目录 |
 | taro | `dist/taro/h5/` | `index.html` + `js/*.js` | 静态站点 | 同 web |
 | tauri | `dist/tauri/` | `index.html` + `assets/*.js` | 前端资源 | 由 Tauri 打进安装包 |
+
+**多平台 runner 的产物层级规则**：一个 target 内含多个平台时，产物按 `dist/<target>/<platform>/` 分第二层目录（taro 的 `weapp`/`tt`/`h5`）。平台列表写在 `build.config.ts` 该 target 的 `platforms` 里，加平台 = 加一个字符串。**不允许**把多个平台产物混在同一层，也不允许把平台名写进文件名（`weapp.app.js` 这种）。
+
+**平台项目配置模板**：各小程序平台的项目配置模板放在 `clients/taro/project.<平台>.json`（`project.config.json`=微信、`project.tt.json`=抖音），由 Taro 构建时复制进产物目录并按该平台工具认的名字落盘。模板里的 `appid` 是平台分配的应用 ID，不写死业务信息。
 
 产物必须自包含：**不得**引用 `node_modules`、不得引用 `../../core`、不得依赖构建机上的任何路径。
 
