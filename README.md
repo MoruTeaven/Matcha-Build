@@ -10,5 +10,6 @@ pnpm verify         # 只跑产物契约门禁
 pnpm doctor         # 环境自检
 ```
 
-- 构建方案：[docs/MATCHA-BUILD.md](docs/MATCHA-BUILD.md)
+- 构建规范（必读）：[docs/BUILD-SPEC.md](docs/BUILD-SPEC.md)
+- 构建方案与踩坑记录：[docs/MATCHA-BUILD.md](docs/MATCHA-BUILD.md)
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)

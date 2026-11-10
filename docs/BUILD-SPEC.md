@@ -1,0 +1,213 @@
+# 构建统一规范（Build Spec）
+
+> 版本 v1 · 制定日期 2026-11-10 · 适用于所有使用 Matcha Build 构建的项目
+> 实现载体：`@moruteaven/matcha`（本仓库 `packages/matcha`），配置唯一真相源 `build.config.ts`
+
+---
+
+## 一、一句话原则
+
+**仓库里只有三类东西有权存在：源码、构建器、依赖清单；产物永远可丢弃重建，依赖永远不入库。**
+
+任何"既不是源码、又没法从依赖清单重建"的文件，都必须走 §3.3 的登记流程，否则不得入库。
+
+---
+
+## 二、目录职责
+
+| 目录 | 放什么 | 进 git | 可随时删除 | 谁能写 |
+| --- | --- | --- | --- | --- |
+| `core/` | 跨端共享的业务与 UI 源码（TS/TSX） | ✅ | ❌ | 人 |
+| `clients/<platform>/` | 端适配层：入口、平台清单、preload | ✅ | ❌ | 人 |
+| `packages/<tool>/` | 自研构建器/工具包（可发 npm） | ✅ | ❌ | 人 |
+| `tools/vendor/<name>/` | **非 npm 的第三方脚本/二进制**（见 §3.3） | ✅（须登记） | ❌ | 人，且必须登记 |
+| `build.config.ts` | 构建唯一配置 | ✅ | ❌ | 人 |
+| `node_modules/` | npm 依赖实体（pnpm 硬链接到 store） | ❌ | ✅ | 包管理器 |
+| `dist/` | 构建产物 | ❌ | ✅ | 构建器 |
+| `.pnpm-store/` | pnpm 内容寻址仓库（全机共享） | ❌ | ⚠️ 删了需重装 | 包管理器 |
+
+**铁律**：`dist/` 与 `node_modules/` 必须同时在 `.gitignore` 里。任何一次 `git status` 出现这两个目录下的未跟踪文件，说明规则被破坏。
+
+---
+
+## 三、第三方代码的四个位置（本规范的核心）
+
+第三人写的代码只有四种合法来源，**每种只有一个合法存放位置**：
+
+### 3.1 npm 依赖 → `node_modules/`（由 pnpm 管理，不入库）
+
+- 构建工具（vite / taro / tauri CLI / webpack / babel）一律声明为 `devDependencies`。
+- 运行期依赖才进 `dependencies`。
+- 版本必须在 `package.json` 里声明，**禁止 `postinstall` 联网下载可执行文件**（会绕过 lockfile，导致不可复现）。平台专用二进制用官方提供的 optional 平台包（如 `@swc/core`、`esbuild`、`@tarojs/binding`）。
+- **禁止全局安装**（`npm i -g`）：全局版本不进 lockfile，会导致"我这能构建、你那不能"。
+- 紧急修复上游 bug 时用 `pnpm patch`，补丁存 `patches/`，并在 PR 描述里写明"补什么、为什么、上游 issue 链接"。
+
+存放实例（本仓库实测）：
+
+```
+node_modules/                    361 MB（硬链接，物理只占 store 一份）
+node_modules/.bin/matcha|vite|tsc     命令行入口（pnpm 生成，跨平台 .CMD/.ps1）
+node_modules/.pnpm/<pkg>@<ver>/  真实包体（含 peer 组合哈希）
+packages/matcha/node_modules/    该包的私有依赖（cac/jiti/zod/...）
+F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
+```
+
+**为什么不把工具源码抄进仓库**：抄进来就没有 lockfile、没有版本审计、没有安全更新，且体积会进 git 历史。pnpm 的硬链接已经保证多项目共享同一份物理文件。
+
+### 3.2 自研构建逻辑 → `packages/<tool>/`（入库，可发 npm）
+
+- 我们自己的构建器是**源码**，不是第三方脚本，所以入库。
+- 单包发布：`packages/matcha` → `@moruteaven/matcha`，CLI 命令 `matcha`。
+- 各项目通过 `devDependencies: { "@moruteaven/matcha": "workspace:*" }`（同仓）或版本号（跨仓）引用。
+- **禁止**把 matcha 的代码复制到各项目里改成 `scripts/build.mjs`。
+
+### 3.3 非 npm 的第三方脚本/二进制 → `tools/vendor/<name>/`（入库，**必须登记**）
+
+适用于：平台方只提供压缩包/裸二进制的工具（uTools 开发者工具、ZTools 打包器、特定签名工具、官方提供的 shell 脚本等）。
+
+规则：
+
+1. 目录结构固定：
+   ```
+   tools/vendor/<name>/
+   ├─ VENDOR.json      # 必填，登记表
+   └─ <原始文件...>
+   ```
+2. `VENDOR.json` 必填字段：
+   ```json
+   {
+     "name": "工具名",
+     "version": "1.2.3",
+     "source": "https://官方下载页/仓库地址",
+     "license": "MIT",
+     "sha256": "下载文件的校验和",
+     "why": "为什么必须 vendoring（不能走 npm 的原因）",
+     "update": "升级时怎么做（命令或步骤）"
+   }
+   ```
+3. **许可证必须是 MIT / Apache-2.0 / BSD 等非传染性协议且允许商用**。GPL/AGPL 一律不得入库分发。
+4. 二进制超过 10 MB 时不得入库，改为写 `tools/vendor/<name>/FETCH.md` 说明获取方式，并把它加进项目的环境准备文档。
+5. 没有 `VENDOR.json` 的 `tools/vendor/` 内容视为**违规**，构建门禁应报错。
+
+> 现状：本仓库 `tools/vendor/` 尚不存在（五个端都不需要裸二进制）。该目录在首次需要时创建，同时启用 §8 的 `vendor-registry` 门禁。
+
+### 3.4 平台开发者工具（不进仓库、不 vendoring）
+
+微信开发者工具、uTools 客户端等**运行时/调试用**工具，属于开发者本机环境：
+
+- 只写进 `docs/` 的"环境准备"章节，写明版本要求与下载地址。
+- 不检测、不自动下载、不要求进 git。
+- 构建产物必须能在**没有**这些工具的情况下产出（产物是标准格式）。
+
+---
+
+## 四、产物契约（构建后到底长什么样）
+
+产物根目录：`dist/<Platform>/`，平台名用**分发时对外显示的写法**（`uTools`、`ZTools`），源码目录用**小写**（`clients/utools`）。这条区分是刻意的：源码目录是代码标识，产物目录是分发标识。
+
+| Target | 产物目录 | 必须存在的文件 | 形态 | 怎么用 |
+| --- | --- | --- | --- | --- |
+| web | `dist/web/` | `index.html` + `assets/*.js` | 静态站点 | 丢任意静态服务器 / CDN |
+| uTools | `dist/uTools/` | `plugin.json` `preload.js` `index.html` `logo.png` `assets/*.js` `package.json` | uTools 插件包 | 整个目录打包即插件 |
+| ZTools | `dist/ZTools/` | 同上 | ZTools 插件包 | 同上 |
+| taro | `dist/taro/weapp/` | `app.json` `app.js` `app.wxss` `project.config.json` `pages/**` | 微信小程序代码包 | 微信开发者工具「导入项目」选此目录 |
+| taro | `dist/taro/h5/` | `index.html` + `js/*.js` | 静态站点 | 同 web |
+| tauri | `dist/tauri/` | `index.html` + `assets/*.js` | 前端资源 | 由 Tauri 打进安装包 |
+
+产物必须自包含：**不得**引用 `node_modules`、不得引用 `../../core`、不得依赖构建机上的任何路径。
+
+---
+
+## 五、构建后的代码是什么效果（实测证据）
+
+原始代码是 TypeScript + JSX + 跨包 import；产物是**目标平台能直接执行的东西**。四件事在构建期完成：
+
+| 发生什么 | 实测结果 |
+| --- | --- |
+| TS/JSX 全部编译掉 | 产物 `.js` 里搜 `export type {` / `interface ` → **0 处** |
+| `@mocha/core` 被打包内联 | 全部产物搜 `@mocha/core` → **0 处残留** |
+| 构建期常量静态替换 | 产物里出现 `"版本 ","0.1.0-dev.1"," 路 平台 ","web"` —— `__APP_VERSION__` / `__PLATFORM__` 已变成字面量 |
+| 代码分割 + 压缩 + 内容哈希 | `assets/index-CKejpZps.js` 224.75 kB / gzip 70.21 kB |
+
+所以：
+
+- **web**：`dist/web` 里的两个文件就是一个完整网站，`__APP_VERSION__` 已经写死成 `0.1.0-dev.1`，运行时不再需要任何构建期信息。
+- **uTools / ZTools**：`dist/uTools` 整个目录就是插件本体。`plugin.json` 里的 `main`/`logo`/`preload` 三个相对路径都指向同目录下真实存在的文件（门禁 `manifest-integrity` 会逐个校验），`package.json` 被强制写成 `{"type":"commonjs"}` 以适配 uTools 的 CJS 预加载脚本。
+- **taro weapp**：`dist/taro/weapp` 是标准小程序代码包，`app.json` 声明页面路由，`pages/index/index.wxml` 是编译出来的模板（不是 JSX）。微信开发者工具导入该目录即可预览。
+- **taro h5**：`index.html` 里注入了 rem 适配脚本（`documentElement.style.fontSize` 按 750 设计稿换算），这是 Taro 的移动端适配逻辑，不需要我们手写。
+- **tauri**：`dist/tauri` 是前端资源，最终由 Tauri 与 Rust 二进制合成安装包（当前 `frontendDist` 指向它）。
+
+---
+
+## 六、命名规范
+
+| 对象 | 规则 | 例 |
+| --- | --- | --- |
+| 源码目录 | 小写，无分隔 | `clients/utools` `clients/ztools` |
+| 产物目录 | 平台对外写法 | `dist/uTools` `dist/ZTools` |
+| target 标识（`build.config.ts` 的 key） | 小写，与源码目录一致 | `utools` `ztools` `taro` `tauri` `web` |
+| npm 包 | `@moruteaven/<kebab>` | `@moruteaven/matcha` |
+| CLI 命令 | 包名末段 | `matcha` |
+| 共享包别名 | `@mocha/core`（项目名 + core） | — |
+
+**禁止**：同一个概念出现两种写法（`uTools` 作为 target key 或目录名一律小写，只有产物目录和对外文案用 `uTools`）。
+
+---
+
+## 七、版本与元数据
+
+- **版本唯一来源**：根 `package.json` 的 `version`。任何端不得自己写死版本号。
+- 版本会在构建期注入为 `__APP_VERSION__`，并写进 `dist/build-manifest.json`。
+- `dist/build-manifest.json` 是构建的**唯一真相**，必须包含：`version` `env` `builtAt` `durationMs` `git.commit` `git.dirty`、每个 target 的 `files/bytes/hash`、每条门禁的 `ok/detail`、`skipped`、`failed`。
+- 平台清单里的版本（如 `plugin.json` 的 `version`）由构建器从根 `package.json` 同步写入，**不手写**。
+- `git.dirty: true` 表示产物来自未提交的工作树，这种产物不得用于正式分发。
+
+---
+
+## 八、门禁（构建必过，失败即失败）
+
+| 门禁 | 拦什么 | 现状 |
+| --- | --- | --- |
+| `manifest-integrity` | 平台清单引用的文件不存在（logo/preload/main 断链） | ✅ 已实现 |
+| `no-core-leak` | 产物里残留 `@mocha/core` 源码引用或路径 | ✅ 已实现 |
+| `env-leak` | 敏感环境变量值被打进产物 | ✅ 已实现 |
+| `bom` | 产物文本文件带 BOM（会让小程序/JSON 解析崩） | ✅ 已实现 |
+| `vendor-registry` | `tools/vendor/` 下有未登记或超限的文件 | ⬜ 待实现（§3.3 配套） |
+| `size-budget` | 单端产物超过预算 | ⬜ 待实现 |
+| `no-node-modules-ref` | 产物里出现 `node_modules` 路径 | ⬜ 待实现（合并进 `no-core-leak`） |
+
+门禁在 `build.config.ts` 的 `gates` 里统一开关，**默认全开**。跳过门禁必须在 PR 里写明理由。
+
+---
+
+## 九、新增一个端的标准动作
+
+1. 建 `clients/<platform>/`（小写），放平台入口 + 平台清单（如有）。
+2. 在 `build.config.ts` 的 `targets` 里加一个 key：`dir`、`outDir`、`runner`、`port`（dev）、`manifest`（如有）。
+3. 跑 `matcha build <platform>`，确认产物落在 `dist/<Platform>/` 且满足 §4 的必须文件。
+4. `matcha verify` 必须退出码 0。
+5. 更新 CHANGELOG（用户可见的端支持变化）。
+6. **禁止**：为单个端在 `clients/<platform>/` 里放 `vite.config.ts`、`copy-assets.mjs`、`build.sh` 等构建脚本——构建逻辑只允许在 `packages/matcha` 里扩展（加 runner）。
+
+---
+
+## 十、禁止清单（一条否决）
+
+1. ❌ 把第三方工具源码复制进仓库（除 §3.3 登记过的裸二进制）。
+2. ❌ `npm i -g` 任何构建工具。
+3. ❌ `postinstall` 联网下载可执行文件。
+4. ❌ 在源码里硬编码 `node_modules/...` 路径。
+5. ❌ 手写产物里的版本号 / 手写平台清单里的 version。
+6. ❌ 各端自带构建脚本（`vite.config.ts`、`webpack.config.js`、`build.sh`）。
+7. ❌ 产物依赖构建机的绝对路径。
+8. ❌ 把 `dist/` 或 `node_modules/` 提交进 git。
+9. ❌ 用 GPL/AGPL 的第三方代码做分发产物。
+10. ❌ 跳过门禁且不写理由。
+
+---
+
+## 十一、与现有文档的关系
+
+- `docs/MATCHA-BUILD.md`：设计与实施说明（为什么这么做、踩了什么坑）。
+- 本文档：**规范**（必须怎么做、什么算违规）。
+- 两者冲突时以本文档为准，并同步修订另一份。
