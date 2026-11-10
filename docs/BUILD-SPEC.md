@@ -175,6 +175,30 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 - **taro h5**：`index.html` 里注入了 rem 适配脚本（`documentElement.style.fontSize` 按 750 设计稿换算），这是 Taro 的移动端适配逻辑，不需要我们手写。
 - **tauri**：`dist/tauri` 是前端资源，最终由 Tauri 与 Rust 二进制合成安装包（当前 `frontendDist` 指向它）。
 
+### 5.1 组件在产物中的形态（产物里没有"组件目录"这个概念）
+
+**源码里组件住三个地方**：
+
+| 组件 | 存放位置 | 说明 |
+| --- | --- | --- |
+| 自己写的跨端组件 | `core/src/ui/` | 五端共享，受 §3.5 约束 |
+| 自己写的端专属组件 | `clients/<platform>/src/` | 只该端可见 |
+| 第三方组件库 | **不占仓库目录**：`package.json` 声明版本，实体在 `node_modules/` | 禁止建 `components/` 目录手工存放第三方组件——那是失去版本管理的 vendoring |
+
+**产物里组件不是被"复制"，而是被"编译合并"**：
+
+- JS 组件（第三方库与自研组件一样）→ 编译、tree-shake 后**合并进产物 JS**。产物里不存在"组件目录"，组件就是普通 JS 函数，与业务代码混在一起或按 chunk 分文件。
+- 静态资产（图片/字体/平台清单/wxml 模板）→ **复制**进产物目录，引用完整性由 `manifest-integrity` 门禁校验。
+
+**两种可选形态，由构建配置决定，与目录结构无关**（本仓库两种形态同时存在，均为实测）：
+
+| 形态 | 谁在用 | 产物长什么样 |
+| --- | --- | --- |
+| 全内联 | web / uTools / ZTools / tauri（vite 默认） | 1 个 `assets/index-xxx.js`（实测 219.5 KB），React、组件库、业务代码全在里面 |
+| vendor 分包 | taro/weapp（Taro 默认 splitChunks） | `vendors.js`(16.2 KB 第三方) + `taro.js`(138.5 KB 运行时) + `app.js`(93.9 KB 业务) + `pages/index/index.js`(页面)，各自带 `.LICENSE.txt` |
+
+分包的收益是**缓存友好**：业务改动不触碰 vendor chunk 的内容哈希，用户增量下载。什么时候值得拆：第三方代码 gzip 后超过预算阈值（建议 300 KB 起评），或存在多入口共享时，才在 matcha 的 runner 配置里开 `manualChunks`；早于这个阈值不要拆——文件数多、请求数多，部署反而变复杂。
+
 ---
 
 ## 六、命名规范
