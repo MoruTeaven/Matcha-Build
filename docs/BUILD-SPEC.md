@@ -318,9 +318,8 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 - 源是根 `CHANGELOG.md`（单一真相源）；条目行开头可带端标签：`- [web] …`、`- [web,taro] …`（分隔符支持中英文逗号、顿号）。
 - 标签规则：`[全端]` 或**不带标签 = 全端可见**（老格式零迁移）；`[<target id>]` = 仅该端可见；未知端名构建**直接报错**（防拼错静默丢失）。
-- 产物（双格式，同一份解析）：每个端构建后自动生成——
-  `dist/<target>/CHANGELOG.md`（给人看：只含该端可见条目，**标签剥掉**，版本标题与日期行原样保留）；
-  `dist/<target>/changelog.json`（给软件加载：`{ versions: [{ version, date, items: [{ date?, text }] }] }`，端标签已裁剪、日期独立成字段）。
+- 产物：每个端构建后自动生成 `dist/<target>/changelog.json`——只含该端可见条目（端标签已裁剪）、日期独立成字段：
+  `{ versions: [{ version, date, items: [{ date?, text }] }] }`。产物**不带** Markdown 版本——给人读的版本就是仓库根 `CHANGELOG.md` 本身。
 - json 的加载方式按端选择：DOM 四端 `fetch('changelog.json')`；taro（weapp 不能运行时读包内文件）构建期 `import changelog from '…/changelog.json'`（webpack 原生支持）。
 - 端级关闭：target 配 `changelog: false`（对包体积敏感的端，如 weapp）。
 - 这是全端通用的产物内容（非端专属知识），由内核默认步骤生成——与 manifest（插件按需调用）不同。
