@@ -3,8 +3,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { ensureDir, pathExists, removeDir } from '../utils/fs.mjs';
-import { log } from '../utils/log.mjs';
+import { defineRunnerPlugin } from '@moruteaven/matchabuild';
+import { ensureDir, log, removeDir } from '@moruteaven/matchabuild/utils';
 
 const run = promisify(execFile);
 
@@ -52,14 +52,14 @@ async function moveDir(from, to) {
   await removeDir(from);
 }
 
-export default {
+export default defineRunnerPlugin({
   id: 'taro',
 
   async preflight(target) {
     const cli = resolveTaroCli(target.dirAbs);
     if (!cli) {
       throw new Error(
-        '找不到 @tarojs/cli：请先在 clients/taro 安装 taro 依赖（例如 pnpm add -D @tarojs/cli @tarojs/webpack5-runner）',
+        '找不到 @tarojs/cli：请先在客户端目录安装 taro 依赖（例如 pnpm add -D @tarojs/cli @tarojs/webpack5-runner）',
       );
     }
     return { cli };
@@ -92,7 +92,9 @@ export default {
 
       const produced = locateOutput(target.dirAbs, platform);
       if (!produced) {
-        throw new Error(`taro 构建结束但找不到产物（期望 ${clientDist} 下含 ${platform === 'h5' ? 'index.html' : 'app.json'}）`);
+        throw new Error(
+          `taro 构建结束但找不到产物（期望 ${clientDist} 下含 ${platform === 'h5' ? 'index.html' : 'app.json'}）`,
+        );
       }
       const outDir = path.join(target.outDirAbs, platform);
       await moveDir(produced, outDir);
@@ -111,4 +113,4 @@ export default {
       env: { ...process.env, NODE_ENV: 'development' },
     });
   },
-};
+});

@@ -3,9 +3,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { promisify } from 'node:util';
-import { ensureDir } from '../utils/fs.mjs';
-import { log } from '../utils/log.mjs';
-import viteRunner from './vite.mjs';
+import { defineRunnerPlugin, getRunner } from '@moruteaven/matchabuild';
+import { ensureDir, log } from '@moruteaven/matchabuild/utils';
 
 const run = promisify(execFile);
 
@@ -22,7 +21,7 @@ function resolveTauriCli(clientDir) {
   }
 }
 
-export default {
+export default defineRunnerPlugin({
   id: 'tauri',
 
   async preflight(target) {
@@ -34,13 +33,13 @@ export default {
   },
 
   async build(target, ctx) {
-    // 1) 前端产物：复用 vite runner，产物落在 target.outDir（如 dist/tauri/desktop）
-    const front = await viteRunner.build(target, ctx);
+    // 1) 前端产物：复用内核内置的 vite runner，产物落在 target.outDir
+    const front = await getRunner('vite').build(target, ctx);
 
     // 2) Rust 打包：缺 CLI 时只交付前端资源，并给出明确提示
     const cli = resolveTauriCli(target.dirAbs);
     if (!cli) {
-      log.warn('未安装 @tauri-apps/cli，只产出前端资源；安装后可用 matcha package tauri 出安装包');
+      log.warn('未安装 @tauri-apps/cli，只产出前端资源；安装后可用 matcha build 出安装包');
       return { ...front, runner: 'tauri' };
     }
 
@@ -73,9 +72,9 @@ export default {
     return { ...front, runner: 'tauri', bundleDir };
   },
 
-  async dev(target, ctx) {
+  async dev(target) {
     const cli = resolveTauriCli(target.dirAbs);
     if (!cli) throw new Error('找不到 @tauri-apps/cli（tauri 依赖未安装）');
     await run(process.execPath, [cli, 'dev'], { cwd: target.dirAbs, env: { ...process.env } });
   },
-};
+});

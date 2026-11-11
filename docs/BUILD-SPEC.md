@@ -364,3 +364,42 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 - `docs/MATCHA-BUILD.md`：设计与实施说明（为什么这么做、踩了什么坑）。
 - 本文档：**规范**（必须怎么做、什么算违规）。
 - 两者冲突时以本文档为准，并同步修订另一份。
+
+---
+
+## 十二、插件化与生态扩展
+
+### 12.1 边界：什么进内核，什么做插件
+
+| 归属 | 内容 | 判据 |
+| --- | --- | --- |
+| 内核 `@moruteaven/matchabuild` | CLI / 配置 schema / 生命周期 / 门禁引擎 / **vite runner（官方唯一内置）** / static runner / manifest 与 assets 步骤 / 插件注册表 | 与具体平台无关的编排能力 |
+| 插件 `@moruteaven/matchabuild-plugin-<id>` | `taro`（微信/抖音/H5）、`tauri`（桌面）；第三方可扩展 Electron、Capacitor、其它小程序平台 | 需要端专属知识：平台 CLI 解析、产物结构、多平台循环、Rust 侧结构 |
+| 内核数据驱动（不做插件） | uTools / ZTools 的清单配方（`manifest.kind` + `copy`/`generate`/`require` + `assets`） | 差异是**数据**不是**流程**；拆成插件只增加安装摩擦，不产生隔离 |
+
+### 12.2 插件协议
+
+```ts
+export interface RunnerPlugin {
+  id: string;                                                     // 与 target.runner 对应
+  preflight?(target: ResolvedTarget, ctx: BuildContext): Promise<unknown>;  // 缺依赖时给出可操作错误
+  build(target: ResolvedTarget, ctx: BuildContext): Promise<BuildResult>;   // 产物写进 target.outDirAbs
+  dev?(target: ResolvedTarget, ctx: BuildContext): Promise<void>;
+}
+```
+
+- 注册方式：`build.config.ts` 的 `plugins: [taroPlugin, tauriPlugin]`；`loadConfig` 时统一注册（所有命令共享）。
+- 未注册的 runner 报错必须带解法：`未知 runner：taro（内置：vite / static）。如需 taro，请安装 @moruteaven/matchabuild-plugin-taro 并在 build.config.ts 的 plugins 里注册`。
+- 内置 runner（`vite` / `static`）**不可被插件覆盖**；同名插件重复注册视为更新（配置热重载场景）。
+
+### 12.3 写一个第三方插件
+
+1. 建包（如 `@yourscope/matchabuild-plugin-<id>`），`peerDependencies` 声明 `@moruteaven/matchabuild` 兼容范围。
+2. 从 `@moruteaven/matchabuild` 取 `defineRunnerPlugin` / `getRunner`；从 `@moruteaven/matchabuild/utils` 取 `log`、文件系统工具。
+3. 只允许 import 内核的 `.` 与 `./utils` 两个出口——**禁止**引用内核内部文件（不保证稳定）。
+4. 构建产物必须写进 `target.outDirAbs`，并且自包含（§4 产物契约同样适用）。
+5. 在项目的 `build.config.ts` 里注册。
+
+### 12.4 发版解耦与"官方只支持 web"的落地
+
+插件升级（Taro 版本适配、Tauri 工具链变化）只发插件包，内核不动；内核发版只关心通用能力。官方定位为：**内核只内置 web（vite）**，其余端一律以插件形式接入——官方维护的插件也是插件，这样内核的稳定性不被端工具链的变动拖累。

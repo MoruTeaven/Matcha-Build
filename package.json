@@ -20,6 +20,8 @@
   },
   "devDependencies": {
     "@moruteaven/matchabuild": "workspace:*",
+    "@moruteaven/matchabuild-plugin-taro": "workspace:*",
+    "@moruteaven/matchabuild-plugin-tauri": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",
