@@ -373,9 +373,9 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 | 归属 | 内容 | 判据 |
 | --- | --- | --- |
-| 内核 `@moruteaven/matchabuild` | CLI / 配置 schema / 生命周期 / 门禁引擎 / **vite runner（官方唯一内置）** / static runner / manifest 与 assets 步骤 / 插件注册表 | 与具体平台无关的编排能力 |
-| 插件 `@moruteaven/matchabuild-plugin-<id>` | `taro`（微信/抖音/H5）、`tauri`（桌面）；第三方可扩展 Electron、Capacitor、其它小程序平台 | 需要端专属知识：平台 CLI 解析、产物结构、多平台循环、Rust 侧结构 |
-| 内核数据驱动（不做插件） | uTools / ZTools 的清单配方（`manifest.kind` + `copy`/`generate`/`require` + `assets`） | 差异是**数据**不是**流程**；拆成插件只增加安装摩擦，不产生隔离 |
+| 内核 `@moruteaven/matchabuild` | CLI / 配置 schema / 生命周期 / 门禁引擎 / **vite runner（官方唯一内置）** / static runner / 插件注册表 / **清单与资产通用能力**（`applyManifest`、`applyAssets`，导出给插件调用，内核不再自动执行） | 与具体平台无关的编排能力 |
+| 插件 `@moruteaven/matchabuild-plugin-<id>` | 官方：`taro`（微信/抖音/H5）、`tauri`（桌面）、`utools`、`ztools`；第三方可扩展 Electron、Capacitor、其它小程序平台 | 端专属知识或宿主清单惯例 |
+| 宿主类插件的统一模式 | `getRunner('vite').build()` 出前端 → `applyAssets()` 让 logo 等就位 → `applyManifest()` 拷清单/生成 package.json/校验引用 | uTools/ZTools 都遵循这一模式；新增同类平台只需复制这个 40 行插件 |
 
 ### 12.2 插件协议
 
@@ -399,6 +399,8 @@ export interface RunnerPlugin {
 3. 只允许 import 内核的 `.` 与 `./utils` 两个出口——**禁止**引用内核内部文件（不保证稳定）。
 4. 构建产物必须写进 `target.outDirAbs`，并且自包含（§4 产物契约同样适用）。
 5. 在项目的 `build.config.ts` 里注册。
+6. 宿主类插件（有平台清单文件的，如 uTools/ZTools）复用内核导出的能力：
+   `getRunner('vite').build()` → `applyAssets()` → `applyManifest()`，不要自己重写拷贝/校验逻辑。
 
 ### 12.4 发版解耦与"官方只支持 web"的落地
 

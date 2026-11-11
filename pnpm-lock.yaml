@@ -20,6 +20,12 @@ importers:
       '@moruteaven/matchabuild-plugin-tauri':
         specifier: workspace:*
         version: link:packages/matcha-plugin-tauri
+      '@moruteaven/matchabuild-plugin-utools':
+        specifier: workspace:*
+        version: link:packages/matcha-plugin-utools
+      '@moruteaven/matchabuild-plugin-ztools':
+        specifier: workspace:*
+        version: link:packages/matcha-plugin-ztools
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -219,6 +225,18 @@ importers:
         version: link:../matcha
 
   packages/matcha-plugin-tauri:
+    devDependencies:
+      '@moruteaven/matchabuild':
+        specifier: workspace:*
+        version: link:../matcha
+
+  packages/matcha-plugin-utools:
+    devDependencies:
+      '@moruteaven/matchabuild':
+        specifier: workspace:*
+        version: link:../matcha
+
+  packages/matcha-plugin-ztools:
     devDependencies:
       '@moruteaven/matchabuild':
         specifier: workspace:*

@@ -1,6 +1,8 @@
 import { defineBuildConfig } from '@moruteaven/matchabuild';
 import taroPlugin from '@moruteaven/matchabuild-plugin-taro';
 import tauriPlugin from '@moruteaven/matchabuild-plugin-tauri';
+import utoolsPlugin from '@moruteaven/matchabuild-plugin-utools';
+import ztoolsPlugin from '@moruteaven/matchabuild-plugin-ztools';
 import react from '@vitejs/plugin-react';
 
 /**
@@ -8,10 +10,10 @@ import react from '@vitejs/plugin-react';
  *
  * 新增一个端 = 在 targets 里加一条记录，不需要复制 vite.config.ts /
  * copy-assets.mjs / package.json{type:commonjs} 生成逻辑：那些都由
- * @moruteaven/matchabuild 的 manifest 步骤统一处理。
+ * 插件或内核的通用能力处理。
  *
- * runner 插件：内核只内置 vite / static；taro 与 tauri 由下面的 plugins 注册
- * （对应 target 的 runner 字段走插件，未注册时构建会报错并提示安装插件包）。
+ * runner 插件：内核只内置 vite / static，其余端全部走插件
+ * （未注册时构建会报错并提示安装哪个插件包）。
  *
  * 源码目录用小写（clients/utools、clients/ztools），产物用平台规范名
  * （dist/uTools、dist/ZTools），映射只写在 outDir。
@@ -23,7 +25,7 @@ export default defineBuildConfig({
     versionFrom: 'package.json',
   },
 
-  plugins: [taroPlugin, tauriPlugin],
+  plugins: [taroPlugin, tauriPlugin, utoolsPlugin, ztoolsPlugin],
 
   core: {
     root: 'core/src',
@@ -46,7 +48,7 @@ export default defineBuildConfig({
     },
 
     utools: {
-      runner: 'vite',
+      runner: 'utools',
       dir: 'clients/utools',
       outDir: 'dist/uTools',
       base: './',
@@ -65,7 +67,7 @@ export default defineBuildConfig({
     },
 
     ztools: {
-      runner: 'vite',
+      runner: 'ztools',
       dir: 'clients/ztools',
       outDir: 'dist/ZTools',
       base: './',
