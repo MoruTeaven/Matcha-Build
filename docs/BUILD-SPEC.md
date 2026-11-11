@@ -213,9 +213,12 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 **复杂组件的轮子来源（2026-11 调研结论，避免重复造轮子）**：
 
 - 基础原语（Stack/Text/Button/Box）保持 primitives 自研：全部转发逻辑约 200 行，引入任何组件库都比它重；机制层无活的完整开源实现（Remax 已于 2024-03 归档、Rax 停滞、其余为整套设计系统）。
-- 需要"现成复杂组件"（日历/弹窗/下拉/表单等）时，**首选 NutUI-React 双包**（京东官方，MIT，活跃维护：web 包 `@nutui/nutui-react` + taro 包 `@nutui/nutui-react-taro`，同一 API）：在 primitives host 上各加一个实现版本包装两包，页面 import 保持不变。
+- 复杂组件**按端分支选轮子**（2026-11 核实：NutUI 官方定位是「移动端组件库」，对桌面端无针对性优化——能渲染但视觉/交互全是移动端设计）：
+  - **移动分支**（taro：weapp / tt / h5）：首选 NutUI-React 双包（京东官方，MIT，活跃维护：`@nutui/nutui-react` + `@nutui/nutui-react-taro`，同一 API），在 taro 端引入并可在 primitives host 上包装。
+  - **桌面分支**（web / uTools / ZTools / tauri）：走 L3（Web-only）桌面库（antd / radix 等），放各端 `clients/<端>/`，不进 core。
+  - 跨分支共用的页面骨架仍只走 primitives（L2，五端通用）——复杂交互组件本就不要求五端共享。
 - 备选观察：BifrostUI（阿里"一码多端"，MIT）尚处 beta、生态小，暂不作为依赖基石。
-- 除非 NutUI 停止维护，禁止自研弹窗/日历/下拉这类复杂组件。
+- 除非轮子停止维护，禁止自研弹窗/日历/下拉这类复杂组件。
 
 ---
 
