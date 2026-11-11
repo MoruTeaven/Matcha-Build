@@ -313,6 +313,14 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 - 版本会在构建期注入为 `__APP_VERSION__`，并写进 `dist/build-manifest.json`。
 - `dist/build-manifest.json` 是构建的**唯一真相**，必须包含：`version` `env` `builtAt` `durationMs` `git.commit` `git.dirty`、每个 target 的 `files/bytes/hash`、每条门禁的 `ok/detail`、`skipped`、`failed`。
 - 平台清单里的版本（如 `plugin.json` 的 `version`）由构建器从根 `package.json` 同步写入，**不手写**。
+
+### 7.1 更新日志按端裁剪
+
+- 源是根 `CHANGELOG.md`（单一真相源）；条目行开头可带端标签：`- [web] …`、`- [web,taro] …`（分隔符支持中英文逗号、顿号）。
+- 标签规则：`[全端]` 或**不带标签 = 全端可见**（老格式零迁移）；`[<target id>]` = 仅该端可见；未知端名构建**直接报错**（防拼错静默丢失）。
+- 产物：每个端构建后自动生成 `dist/<target>/CHANGELOG.md`——只含该端可见条目，**标签剥掉**（端用户看到的日志不带内部元数据）；版本标题与日期行原样保留。
+- 端级关闭：target 配 `changelog: false`（对包体积敏感的端，如 weapp）。
+- 这是全端通用的产物内容（非端专属知识），由内核默认步骤生成——与 manifest（插件按需调用）不同。
 - `git.dirty: true` 表示产物来自未提交的工作树，这种产物不得用于正式分发。
 
 ---
