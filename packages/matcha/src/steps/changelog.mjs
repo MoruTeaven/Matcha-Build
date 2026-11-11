@@ -24,6 +24,9 @@ const TAGGED_ITEM = /^(\s*-\s*)\[([^\]]*)\]\s*/;
 /** 标签内分隔符：中英文逗号、顿号、空白 */
 const TAG_SPLIT = /[,，、\s]+/;
 
+/** 条目分类关键字（闭集）：与端 id 共用方括号段 */
+const KINDS = new Set(['added', 'fixed', 'improved', 'adjusted', 'removed']);
+
 /** 版本节标题：`## 0.1.0-dev.1 — 2026-11-11`（破折号兼容 em dash / 连字符） */
 const VERSION_HEADING = /^##\s+(\S+)\s+[—-]\s+(\S+)/;
 
@@ -61,29 +64,39 @@ export async function applyChangelog(target, ctx) {
     const match = line.match(TAGGED_ITEM);
     if (!match && !/^\s*-\s+/.test(line)) continue; // 正文等非条目行不进产物
 
-    // 解析端标签决定可见性（无标签 = 全端）
+    // 解析端标签与分类（无标签 = 全端）
+    let kind = null;
     if (match) {
-      const tags = match[2].split(TAG_SPLIT).filter(Boolean);
-      if (tags.length > 0) {
-        const unknown = tags.filter((tag) => !validTags.has(tag));
-        if (unknown.length > 0) {
+      const tokens = match[2].split(TAG_SPLIT).filter(Boolean);
+      const endTags = [];
+      for (const token of tokens) {
+        if (KINDS.has(token)) {
+          if (kind) throw new Error(`CHANGELOG 条目只能有一个分类：${line.trim()}`);
+          kind = token;
+        } else {
+          endTags.push(token);
+        }
+      }
+      for (const token of endTags) {
+        if (token !== '全端' && !validTags.has(token)) {
           throw new Error(
-            `CHANGELOG 条目端标签未知：${unknown.join(' / ')}（可用：${[...validTags].join(' / ')}）\n  ${line.trim()}`,
+            `CHANGELOG 条目端标签未知：${token}（可用端：${[...validTags].join(' / ')}；可用分类：${[...KINDS].join(' / ')}）\n  ${line.trim()}`,
           );
         }
-        const visible = tags.includes('全端') || tags.includes(target.id);
-        if (!visible) continue; // 该端不可见：不进产物
       }
+      const visible =
+        endTags.length === 0 || endTags.includes('全端') || endTags.includes(target.id);
+      if (!visible) continue; // 该端不可见：不进产物
     }
 
-    // 结构化：剥掉标签与日期前缀，日期独立成字段
+    // 结构化：剥掉标签与日期前缀，日期独立成字段；分类进 kind 字段
     const text = line.replace(TAGGED_ITEM, '$1').replace(/^\s*-\s*/, '');
     const dateMatch = text.match(DATE_PREFIX);
     if (current) {
       current.items.push(
         dateMatch
-          ? { date: dateMatch[1], text: text.slice(dateMatch[0].length) }
-          : { text },
+          ? { ...(kind ? { kind } : {}), date: dateMatch[1], text: text.slice(dateMatch[0].length) }
+          : { ...(kind ? { kind } : {}), text },
       );
     }
   }
