@@ -44,9 +44,9 @@ function Text({ size = 'body', color, style, children }: TextProps) {
   return <TaroText style={{ fontSize: TEXT_SIZE_RPX[size], color, ...style }}>{children}</TaroText>;
 }
 
-function Button({ onPress, disabled, children }: ButtonProps) {
+function Button({ onPress, disabled, style, children }: ButtonProps) {
   return (
-    <TaroButton onClick={onPress} disabled={disabled} size="mini">
+    <TaroButton onClick={onPress} disabled={disabled} size="mini" style={style}>
       {children}
     </TaroButton>
   );

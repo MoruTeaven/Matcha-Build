@@ -44,7 +44,7 @@ function Text({ size = 'body', color, style, children }: TextProps) {
   );
 }
 
-function Button({ onPress, disabled, children }: ButtonProps) {
+function Button({ onPress, disabled, style, children }: ButtonProps) {
   return createElement(
     'button',
     {
@@ -56,6 +56,7 @@ function Button({ onPress, disabled, children }: ButtonProps) {
         borderRadius: 8,
         background: '#fff',
         cursor: disabled ? 'default' : 'pointer',
+        ...style,
       },
     },
     children,

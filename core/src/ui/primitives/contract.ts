@@ -36,6 +36,8 @@ export interface TextProps {
 export interface ButtonProps {
   onPress?: () => void;
   disabled?: boolean;
+  /** 逃生口：同 Stack.style（跨端慎用，尺寸数字两端语义不同） */
+  style?: CSSProperties;
   children?: ReactNode;
 }
 
