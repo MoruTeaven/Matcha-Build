@@ -1,6 +1,6 @@
 {
   "name": "@moruteaven/matchabuild-plugin-ztools",
-  "version": "0.1.0-dev.1",
+  "version": "1.0.0",
   "description": "matchabuild 的 ZTools 插件：vite 产物 + 插件清单（plugin.json / preload / logo）",
   "author": "MoruTeaven <me@MoruTeaven.com>",
   "license": "MIT",
@@ -20,7 +20,7 @@
     "src"
   ],
   "peerDependencies": {
-    "@moruteaven/matchabuild": "^0.1.0-dev.1"
+    "@moruteaven/matchabuild": "^1.0.0"
   },
   "devDependencies": {
     "@moruteaven/matchabuild": "workspace:*"

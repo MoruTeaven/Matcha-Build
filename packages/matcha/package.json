@@ -1,6 +1,6 @@
 {
   "name": "@moruteaven/matchabuild",
-  "version": "0.1.0-dev.1",
+  "version": "1.0.0",
   "description": "配置驱动的多端构建编排器：一条命令构建 web / uTools / ZTools / tauri / taro",
   "author": "MoruTeaven <me@MoruTeaven.com>",
   "license": "MIT",
