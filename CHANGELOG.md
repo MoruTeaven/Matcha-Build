@@ -20,7 +20,7 @@
 >   `{ versions: [{ version, date, items: [{ kind?, date?, text }] }] }`，只含该端可见条目、标签剥掉）。
 >   看给人读的版本直接看仓库里的本文件，产物不带 Markdown。
 
-## 0.1.0-dev.1 — 2026-11-11
+## 0.1.0-dev.1 — 2026-12-03
 
 - [added] (2026-11-09) 新增 Matcha Build 构建编排器（`@moruteaven/matchabuild`）：一条 `matcha build` 命令即可构建 web / uTools / ZTools / tauri / taro 五个端，产物统一输出到 `dist/`。
 - [added] (2026-11-09) 新增 `build.config.ts` 作为唯一构建配置，各端不再各自复制构建脚本。
@@ -36,3 +36,4 @@
 - [added] 更新日志条目支持分类标记（新增 / 修复 / 优化 / 调整 / 移除），软件里可按类分组渲染。
 - [fixed] (2026-11-11) `matcha doctor` 修复误报：在 `pnpm doctor` 等包管理器子进程内运行时，不再把已安装的 pnpm 误报为「未安装」导致自检失败。
 - [improved] (2026-11-11) 小程序端构建失败时错误提示更完整：报错原因不再被编译横幅挡住。
+- [added] (2026-12-03) 新增跨端数据存储能力（键值读写、命名空间隔离），五个端统一接口；演示页可保存/读取/删除计数。

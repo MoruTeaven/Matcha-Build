@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { buildGreeting } from '../domain/greeting';
 import type { PlatformAdapter } from '../platform/adapter';
-import { Stack, Text, Button } from './primitives';
+import { Stack, Text, Button, Box } from './primitives';
 
 /**
  * 共享主界面：只用语义组件（BUILD-SPEC §3.5），
@@ -9,6 +9,38 @@ import { Stack, Text, Button } from './primitives';
  */
 export function App({ adapter }: { adapter: PlatformAdapter }) {
   const [count, setCount] = useState(0);
+  const [stored, setStored] = useState<string>('—');
+  const [storageReady, setStorageReady] = useState(false);
+
+  // 能力探针：取不到 storage 时禁用演示区，业务侧降级
+  const storage = adapter.capabilities.get('storage');
+  useEffect(() => {
+    setStorageReady(storage != null);
+    if (storage) {
+      void storage.get<string>('count').then((value) => setStored(value ?? '—'));
+    }
+  }, [storage]);
+
+  async function handleSave() {
+    if (!storage) return;
+    // 用 namespace 隔离，避免和其它功能的 key 撞车
+    const store = storage.namespace('demo');
+    await store.set('count', count);
+    setStored(String(count));
+  }
+
+  async function handleLoad() {
+    if (!storage) return;
+    const value = await storage.namespace('demo').get<number>('count');
+    if (value != null) setCount(value);
+    setStored(value == null ? '—' : String(value));
+  }
+
+  async function handleClear() {
+    if (!storage) return;
+    await storage.namespace('demo').remove('count');
+    setStored('—');
+  }
 
   return (
     <Stack
@@ -20,6 +52,18 @@ export function App({ adapter }: { adapter: PlatformAdapter }) {
       <Text size="title">{buildGreeting(adapter.label)}</Text>
       <Text>一个 core，五个端。构建由 matcha 统一编排。</Text>
       <Button onPress={() => setCount((value) => value + 1)}>点击计数：{count}</Button>
+
+      {storageReady ? (
+        <Box style={{ border: '1px solid #d1d5db', padding: 16 }}>
+          <Text size="caption" color="#6b7280">数据存储演示（KV，已存值：{stored}）</Text>
+          <Button onPress={handleSave}>保存计数</Button>
+          <Button onPress={handleLoad}>读取计数</Button>
+          <Button onPress={handleClear}>删除</Button>
+        </Box>
+      ) : (
+        <Text size="caption" color="#9ca3af">当前端不支持数据存储，演示已隐藏。</Text>
+      )}
+
       <Text size="caption" color="#6b7280">
         版本 {__APP_VERSION__} · 平台 {__PLATFORM__}
       </Text>
