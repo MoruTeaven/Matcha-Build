@@ -1,4 +1,4 @@
-# mocha 插件标准（Plugin Standard）
+# MatchaBuild 插件标准（Plugin Standard）
 
 > 状态：设计方案（RFC）· 制定日期 2026-12-03 · 适用于本仓库及所有采用 `matchabuild` + `mocha-core` 的项目
 >
@@ -9,13 +9,37 @@
 
 ---
 
+## 术语约定：MatchaBuild / MatchaBuild core / dist
+
+用户口径（2026-12-03）：
+
+- **MatchaBuild**：构建器**项目名**，npm 包为 `@moruteaven/matchabuild`，对应仓库内 `packages/matcha/`。
+- **MatchaBuild core**：MatchaBuild 项目的**格式（契约 / 标准）文件夹**，放插件格式、接口契约与标准定义；与 `dist/` 同级。当前契约实体在 `packages/matcha/src/index.d.ts`，目标目录形态为 `packages/matcha/core/`（尚未落盘，属规划）。
+- **dist**：MatchaBuild 项目的构建产物目录，与 core 同级。
+
+> ⚠️ 必须与应用项目的同名目录区分：本仓库根是应用项目 `mocha`，它也有 `core/`（`@moruteaven/mocha-core`，共享业务与 UI）和 `dist/`（应用产物）。两者层级不同：
+>
+> ```
+> mocha/                       ← 应用项目（根 package.json name = mocha）
+> ├─ core/                     ← 应用共享层（业务 / UI）
+> ├─ clients/                  ← 五个端适配层
+> ├─ packages/matcha/          ← MatchaBuild 项目（构建器）
+> │  ├─ core/                  ← MatchaBuild core：格式 / 契约（目标形态）
+> │  └─ dist/                  ← MatchaBuild 产物（目标形态）
+> └─ dist/                     ← 应用产物
+> ```
+>
+> 本文出现"契约定义在 core / MatchaBuild core"，指 **MatchaBuild 的格式层**（只放构建期契约，如 `RunnerPlugin`）；出现"应用 `core/`"或单独"`core` 业务代码"，指 `mocha` 的共享业务/UI 层（放运行时能力契约，如 `CapabilityRegistry`）。两者不混用。
+
+---
+
 ## 〇、一句话原则
 
 **一切跨端差异都收敛成「契约 + 注册」：契约定义能做什么，注册决定谁来做；业务代码只认契约，不认平台。**
 
 由此推出三条铁律：
 
-1. `core/` 里不出现平台名判断（`if (platform === 'tauri')`），不 import 任何平台 SDK。
+1. 应用 `core/`（业务/UI 层）里不出现平台名判断（`if (platform === 'tauri')`），不 import 任何平台 SDK。
 2. 平台能力全部通过接口暴露，**能力可以缺失**——缺失时业务侧必须能降级。
 3. 新增一个端 = 一个**构建插件** + 一组**能力实现**。两者可分别开发、分别发版。
 
@@ -30,7 +54,7 @@
 | 解决什么 | 怎么把端编译成产物、产物长什么样 | 业务在端上能调用什么能力（存储/剪贴板/通知…） |
 | 现有实现 | `matchabuild-plugin-taro/tauri/utools/ztools` | 无（能力 presently 写在各端 `adapter.ts`） |
 | 契约 | `RunnerPlugin`（`preflight` / `build` / `dev`） | `Capability` + `CapabilityRegistry`（本文 §9 定义） |
-| 消费者 | matcha 内核（构建期，Node 进程） | `core` 业务代码（运行期，端上） |
+| 消费者 | matcha 内核（构建期，Node 进程） | 应用 `core` 业务代码（运行期，端上） |
 | 配置位置 | `build.config.ts` 的 `plugins` | `clients/<端>/src/adapter.ts` 的能力注册表 |
 | 产物形态 | `dist/<platform>/` | 被打包进端产物 JS |
 | 发布节奏 | 跟随端工具链（Taro/Tauri 版本） | 跟随能力本身，与端解耦 |
@@ -119,7 +143,7 @@ export default plugin;
 
 ## 四、`RunnerPlugin` 契约
 
-契约定义在 `packages/matcha/src/index.d.ts`，四个字段语义如下：
+契约归属 **MatchaBuild core（格式层）**：现实体在 `packages/matcha/src/index.d.ts`，规划迁入 `packages/matcha/core/`。四个字段语义如下：
 
 | 字段 | 必填 | 语义 | 约定 |
 | --- | --- | --- | --- |
@@ -216,10 +240,12 @@ manifest: {
 
 ## 九、核心形态：能力注册表 + 可选探针
 
-### 9.1 契约（定义在 core，本轮为设计稿）
+### 9.1 契约（定义在应用 `core/`，本轮为设计稿）
+
+> 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 MatchaBuild core（构建期**格式**层）混淆。
 
 ```ts
-// core/src/platform/capability.ts（设计稿，尚未落地）
+// 应用 core/src/platform/capability.ts（设计稿，尚未落地）
 export type CapabilityId =
   | 'storage'
   | 'clipboard'
@@ -363,7 +389,7 @@ interface SystemInfoCapability extends Capability {
 
 ## 十二、从现有 `PlatformAdapter` 迁移（渐进，不破坏）
 
-1. 在 `core` 加 `capability.ts` 与新 `CapabilityRegistry`，**保留** `copyText()` / `now()` 作为 deprecated 兼容字段一个版本周期。
+1. 在应用 `core/` 加 `capability.ts` 与新 `CapabilityRegistry`（运行时契约归应用层，不进 MatchaBuild core），**保留** `copyText()` / `now()` 作为 deprecated 兼容字段一个版本周期。
 2. 各端 `adapter.ts` 构造 `createCapabilityRegistry({ ... })`，把现有实现注册为 `storage` / `clipboard`。
 3. 业务代码逐步从 `adapter.copyText()` 迁到 `adapter.capabilities.get('clipboard')?.copyText()`。
 4. 兼容期结束后再移除旧字段（走一次版本号变更 + CHANGELOG 说明）。
