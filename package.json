@@ -16,7 +16,8 @@
     "clean": "matcha clean",
     "doctor": "matcha doctor",
     "graph": "matcha graph",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:storage": "node --test core/test/storage.test.mjs"
   },
   "devDependencies": {
     "@moruteaven/matchabuild": "workspace:*",

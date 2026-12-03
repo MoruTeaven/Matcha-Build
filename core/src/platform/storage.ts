@@ -31,7 +31,10 @@ export interface StorageCapability {
   set<T>(key: string, value: T): Promise<void>;
   remove(key: string): Promise<void>;
   has(key: string): Promise<boolean>;
+  /** 清空当前作用域：在 namespace 实例上只清该命名空间，在根实例上等价全清 */
   clear(): Promise<void>;
+  /** 显式全清整个存储（无视 namespace），用于「真的要清空一切」的场景 */
+  clearAll(): Promise<void>;
   keys(): Promise<string[]>;
   /** 返回一个自动加前缀的子存储，前缀形如 "ns:" */
   namespace(ns: string): StorageCapability;
@@ -74,6 +77,19 @@ export function createStorage(driver: StorageDriver, prefix = ''): StorageCapabi
     },
 
     async clear(): Promise<void> {
+      // 只清当前作用域：keysRaw 按前缀过滤，再逐个 removeRaw 加前缀删除，
+      // 因此 namespace 实例不会误删其它模块的 key（修复 issue t-mx7qsfbz-lojipu）。
+      // 直接用闭包而非 this，避免解构调用（const {clear}=store）丢失 this。
+      const all = await driver.keysRaw();
+      const scoped = prefix
+        ? all.filter((k) => k.startsWith(`${prefix}:`))
+        : all;
+      for (const rawKey of scoped) {
+        await driver.removeRaw(rawKey);
+      }
+    },
+
+    async clearAll(): Promise<void> {
       await driver.clearRaw();
     },
 
