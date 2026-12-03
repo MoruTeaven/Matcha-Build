@@ -5,6 +5,8 @@
   "type": "module",
   "dependencies": {
     "@moruteaven/mocha-core": "workspace:*",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-store": "^2.5.1",
     "react": "^19.0.0",
     "react-dom": "^19.0.0"
   },

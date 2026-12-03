@@ -1,3 +1,4 @@
+import { load, type Store } from '@tauri-apps/plugin-store';
 import {
   createCapabilityRegistry,
   createStorage,
@@ -6,25 +7,42 @@ import {
 } from '@moruteaven/mocha-core';
 
 /**
- * 雏形阶段：Tauri webview 自带 localStorage，可直接作为 KV 存储驱动。
- * 正式版应换成 @tauri-apps/plugin-store（需装 npm 包 + Rust 侧注册插件 + permissions），
- * 换实现时只需替换本 driver，core 与业务代码不动（见 docs/PLUGIN-STANDARD.md §10.1）。
+ * Tauri 正式存储驱动：@tauri-apps/plugin-store（应用数据目录下的 JSON 文件）。
+ * 相比 localStorage：不受 dev/prod origin 隔离影响、无 10MiB 上限、非同步阻塞。
+ *
+ * driver 完全隔离在此文件，core 与业务代码不感知底层实现（见 PLUGIN-STANDARD.md §10.1）。
  */
+const STORE_FILE = 'mocha-store.json';
+let storePromise: Promise<Store> | null = null;
+function getStore(): Promise<Store> {
+  if (!storePromise) storePromise = load(STORE_FILE);
+  return storePromise;
+}
+
 const driver: StorageDriver = {
   async readRaw(key) {
-    return window.localStorage.getItem(key);
+    const store = await getStore();
+    const value = await store.get<string>(key);
+    return value ?? null;
   },
   async writeRaw(key, value) {
-    window.localStorage.setItem(key, value);
+    const store = await getStore();
+    await store.set(key, value);
+    await store.save();
   },
   async removeRaw(key) {
-    window.localStorage.removeItem(key);
+    const store = await getStore();
+    await store.delete(key);
+    await store.save();
   },
   async clearRaw() {
-    window.localStorage.clear();
+    const store = await getStore();
+    await store.clear();
+    await store.save();
   },
   async keysRaw() {
-    return Object.keys(window.localStorage);
+    const store = await getStore();
+    return store.keys();
   },
 };
 

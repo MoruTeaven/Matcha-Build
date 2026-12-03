@@ -8,3 +8,7 @@ dist/
 # Taro 编译缓存
 .swc/
 .taro/
+
+# Tauri 构建产物（由 cargo/tauri 生成，可重建）
+clients/tauri/src-tauri/target/
+clients/tauri/src-tauri/gen/

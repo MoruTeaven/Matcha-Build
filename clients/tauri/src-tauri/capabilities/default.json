@@ -1,0 +1,7 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "mocha 桌面端默认权限：允许 KV 存储插件读写应用数据目录下的 store 文件",
+  "windows": ["main"],
+  "permissions": ["store:default"]
+}
