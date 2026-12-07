@@ -345,30 +345,24 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 门禁在 `build.config.ts` 的 `gates` 里统一开关，**默认全开**。跳过门禁必须在 PR 里写明理由。
 
-### 8.1 发布门禁（release-check）
+### 8.1 通用自检（selfcheck）
 
-正式版发布前必须通过 `matcha release-check`（`pnpm release:check`），它是四层质量门禁的最外层：
+面向**下游开发者**的发布前自检：`matcha selfcheck`（或 SDK `import { selfcheck } from '@moruteaven/matchabuild'`）。检查四类，全部可配置、可插拔：
 
-```
-doctor（环境） → build（构建） → verify/gates（产物） → release-check（发布放行）
-```
-
-检查四层，全绿才放行（退出码 0）：
-
-| 层 | 检查 |
+| 分类 | 检查 |
 | --- | --- |
-| 环境 | 复用 doctor：Node / pnpm / vite / 各端 preflight / 磁盘（磁盘为 warning，可用 `--strict` 升级为失败） |
-| 版本与元数据 | 正式版版本号（无 `-dev`）、manifest 版本/env、各端平台清单版本一致、CHANGELOG 顶部版本一致且日期=发布当天 |
-| 工作树 | 构建时与实时 git 均干净、有可追溯 commit（`git.dirty=true` 的产物不得分发） |
-| 产物 | 各端产物非空、无构建失败、门禁全绿、changelog.json 齐全 |
+| `config-env` | 配置加载、Node/pnpm/vite/各端 preflight、磁盘、项目自定义命令 |
+| `artifacts` | 各端产物非空、门禁全绿、build-manifest 无失败/无未声明跳过、changelog.json |
+| `release` | 版本格式（正则可配）、manifest 版本/env、平台清单版本、变更记录、git 干净（后两项默认关闭，由项目声明） |
+| `runtime` | 产物 JS 语法有效 + DOM stub 求值、入口引用、清单引用、存储冒烟（默认关） |
+| `external` | 各端自带检查工具，命令由项目配置注入（如 uTools selfcheck skill），框架统一编排汇总 |
 
-- CLI：`matcha release-check [--json] [--strict] [--allow-skip <target>...]`；退出码 0 放行 / 1 发布层失败 / 2 配置错误 / 3 门禁失败。
-- 端缺席默认拦截，确需缺席用 `--allow-skip <target>` 显式豁免（报告留痕）。
-- 结构化报告写入 `dist/release-check.json`，发布脚本只认退出码。
-- 允许无用户可见条目的正式版（如仅改依赖/内部维护）。
-- 完整策划见 `docs/RELEASE-CHECK.md`。
+- 配置写在 `build.config.ts` 的 `selfcheck` 段；零配置也能跑（只跑通用默认项），mocha 专属规则（CHANGELOG 日期、git 干净）默认关闭。
+- CLI：`matcha selfcheck [--json] [--strict] [--allow-skip <target>...] [--category <name>...] [--target <id>...]`；`release-check` 保留为兼容别名。
+- 退出码：0 通过 / 1 检查失败 / 2 配置错误 / 3 产物门禁失败 / 4 外部工具失败。报告写 `dist/selfcheck.json`。
+- 完整策划与配置示例见 `docs/SELFCHECK.md`（旧 `docs/RELEASE-CHECK.md` 为历史第一版）。
 
-> 注意：平台清单版本（如 `plugin.json` 的 `version`）必须由构建器从根版本同步写入，禁止手写——手写漂移会被发布门禁拦截（见任务看板对应技术债）。
+> 注意：平台清单版本（如 `plugin.json` 的 `version`）仍必须由构建器从根版本同步写入，禁止手写——`release.plugin-version` 检查器会暴露漂移。
 
 ---
 

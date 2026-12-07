@@ -1,5 +1,7 @@
 # 发布前自检工具策划（Release Check）
 
+> **⚠️ 历史文档**：本策划是第一版（给 mocha 自己用的发布门禁），检查项写死了 mocha 约定，已被通用版 `docs/SELFCHECK.md` 取代。保留作历史参考，勿按此实现。
+
 > 状态：策划稿 v0.1 · 2026-12-07 · 已确认（2026-12-07）
 > 形态决策：matcha 内核通用命令；严格度：CHANGELOG 日期必须=发布当天、允许无用户可见条目的空版本、端缺席需 `--allow-skip` 显式豁免。
 > 目标载体：`@moruteaven/matchabuild` 新增 `release-check` 命令（通用能力，非 mocha 专属）

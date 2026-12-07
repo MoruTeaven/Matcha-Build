@@ -10,7 +10,7 @@ import { getRunner } from './runner.mjs';
 import { applyChangelog } from './steps/changelog.mjs';
 import { cleanTarget } from './steps/clean.mjs';
 import { runDoctor } from './steps/doctor.mjs';
-import { runReleaseCheck } from './steps/release-check.mjs';
+import { selfcheck } from './selfcheck/index.mjs';
 import { summarizeTarget, writeBuildManifest } from './steps/report.mjs';
 import { removeDir, walkFiles } from './utils/fs.mjs';
 import { banner, log, setTarget } from './utils/log.mjs';
@@ -241,26 +241,30 @@ async function doctorAction(options) {
   }
 }
 
-async function releaseCheckAction(options) {
+async function selfCheckAction(options, alias = false) {
   try {
     const rootDir = path.resolve(options.cwd ?? process.cwd());
-    const config = await loadConfig(rootDir);
-    const ctx = { rootDir, config, env: 'prod' };
+    const overrides = {};
+    if (options.strict === true) overrides.strict = true;
+    if (options.allowSkip?.length) overrides.allowSkip = options.allowSkip;
+    if (options.category?.length) overrides.categories = options.category;
 
-    banner('release-check', `${config.app.name}@${config.version} · 正式版发布门禁`);
+    banner(alias ? 'release-check（兼容别名）' : 'selfcheck', `${path.basename(rootDir)} · 通用自检`);
 
-    const report = await runReleaseCheck(ctx, {
-      strict: options.strict === true,
-      allowSkip: options.allowSkip ?? [],
-    });
+    const report = await selfcheck({ cwd: rootDir, config: overrides, targets: options.target ?? [] });
 
-    const labels = { env: '环境', version: '版本与元数据', worktree: '工作树', artifacts: '产物完整性' };
+    const labels = {
+      'config-env': '项目配置与环境', artifacts: '构建产物完整性',
+      release: '发布条件', runtime: '运行时健康', external: '端工具',
+    };
     for (const [key, label] of Object.entries(labels)) {
-      const layer = report.layers[key];
+      const layer = report.categories[key];
+      if (!layer || layer.checks.length === 0) continue;
       log.info(`${label}：${layer.passed ? '通过' : '未通过'}`);
       for (const c of layer.checks) {
         const line = `  ${c.id}：${c.detail}`;
-        if (c.ok) log.dim(line);
+        if (c.skipped) log.dim(`${line}（跳过）`);
+        else if (c.ok) log.dim(line);
         else if (c.waived) log.warn(`${line}（已豁免）`);
         else log.error(line);
       }
@@ -270,11 +274,15 @@ async function releaseCheckAction(options) {
     log.info(`报告：${path.relative(rootDir, report.reportFile)}`);
 
     if (report.passed) {
-      banner('放行', `${config.version} 满足正式版发布条件`);
+      banner('通过', `${report.summary.passed} 项通过 · ${report.summary.skipped} 项跳过 · ${report.summary.waived} 项豁免`);
       return 0;
     }
-    banner('拦截', `${report.summary.failed} 项未通过，禁止发布正式版`);
-    if (report.summary.gateFailed) return 3;
+    banner('未通过', `${report.summary.failed} 项失败，请按上面提示修复`);
+    // 退出码：产物门禁失败=3，外部工具失败=4，其余=1
+    const hasGateFailure = report.categories.artifacts?.checks.some((c) => c.id.startsWith('artifacts.gates') && !c.ok);
+    const hasExternalFailure = report.categories.external?.checks.some((c) => !c.ok && !c.skipped);
+    if (hasGateFailure) return 3;
+    if (hasExternalFailure) return 4;
     return 1;
   } catch (error) {
     return failWith(error);
@@ -333,12 +341,18 @@ export async function runCli(argv) {
 
   cli.command('doctor', '环境与依赖自检').action(doctorAction);
 
-  cli
-    .command('release-check', '正式版发布前自检（全绿才放行）')
+  const selfcheckOptions = (cmd) => cmd
     .option('--json', '额外输出机器可读报告')
     .option('--strict', '把 warning 级检查也视为失败')
     .option('--allow-skip <target>', '显式允许某端缺席（可重复）')
-    .action(releaseCheckAction);
+    .option('--category <name>', '只跑指定分类（可重复）')
+    .option('--target <id>', '只检查指定端（可重复）');
+
+  selfcheckOptions(cli.command('selfcheck', '通用自检：配置环境/产物/发布条件/运行时健康'))
+    .action((options) => selfCheckAction(options, false));
+
+  selfcheckOptions(cli.command('release-check', '正式版发布前自检（selfcheck 的兼容别名）'))
+    .action((options) => selfCheckAction(options, true));
 
   cli.command('graph', '打印 target → 步骤').action(graphAction);
 

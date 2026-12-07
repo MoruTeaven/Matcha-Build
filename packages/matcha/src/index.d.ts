@@ -128,6 +128,52 @@ export declare class ConfigError extends Error {
   exitCode: number;
 }
 
+/* ---------------- 通用自检（Self Check） ---------------- */
+
+export type SelfCheckCategory = 'config-env' | 'artifacts' | 'release' | 'runtime' | 'external';
+
+export interface SelfCheckResult {
+  id: string;
+  category: SelfCheckCategory;
+  ok: boolean;
+  detail: string;
+  level: 'error' | 'warning';
+  skipped?: boolean;
+  waived?: boolean;
+  durationMs?: number;
+}
+
+export interface SelfCheckOptions {
+  /** 项目根目录，默认 process.cwd() */
+  cwd?: string;
+  /** 覆盖 build.config.ts 的 selfcheck 段 */
+  config?: Record<string, unknown>;
+  /** 只检查指定端 */
+  targets?: string[];
+  /** 取消信号 */
+  signal?: AbortSignal;
+}
+
+export interface SelfCheckReport {
+  version: string;
+  checkedAt: string;
+  passed: boolean;
+  categories: Record<SelfCheckCategory, { passed: boolean; checks: SelfCheckResult[] }>;
+  waivers: Array<{ id: string; detail: string }>;
+  summary: { passed: number; failed: number; waived: number; skipped: number; total: number };
+  reportFile?: string;
+}
+
+/** 运行通用自检；返回结构化报告。配置错误时抛错。 */
+export declare function selfcheck(options?: SelfCheckOptions): Promise<SelfCheckReport>;
+
+/** 归一化自检配置（给二次封装用） */
+export declare function normalizeSelfCheck(raw?: Record<string, unknown>, overrides?: Record<string, unknown>): Record<string, unknown> & {
+  enabled(id: string): boolean | Record<string, unknown>;
+};
+
+export declare const CATEGORIES: Array<'config-env' | 'artifacts' | 'release' | 'runtime'>;
+
 /** 通用能力：拷贝平台清单文件、生成 JSON、校验清单引用（插件按需调用） */
 export declare function applyManifest(target: ResolvedTarget, ctx?: BuildContext): Promise<void>;
 

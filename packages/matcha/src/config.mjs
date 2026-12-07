@@ -73,6 +73,8 @@ const configSchema = z.object({
       options: z.record(z.any()).default({}),
     })
     .default(() => ({ enabled: [], options: {} })),
+  /** 通用自检配置（下游项目在 build.config.ts 里声明，详见 docs/SELFCHECK.md） */
+  selfcheck: z.record(z.any()).optional(),
 });
 
 /**
@@ -144,6 +146,7 @@ function normalize(rootDir, configPath, parsed) {
     outDirAbs,
     targets,
     gates: parsed.gates,
+    selfcheck: parsed.selfcheck,
     version: readVersion(rootDir, parsed.app.versionFrom),
   };
 }
