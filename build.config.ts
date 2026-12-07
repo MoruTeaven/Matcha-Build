@@ -103,8 +103,9 @@ export default defineBuildConfig({
       define: { __PLATFORM__: 'tauri' },
       port: 1420,
       bundle: ['nsis'],
-      // Rust 工具链未就绪时只跳过打包，前端产物仍会生成
-      optional: true,
+      // 桌面端必须真实打包：缺 Rust/CLI 时直接失败，避免 CI 把「只出前端资源」误判为成功。
+      // 本地未装工具链时可用 matcha build web/utools 等快速验证，不要靠这里的兜底。
+      optional: false,
     },
   },
 

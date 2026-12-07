@@ -12,4 +12,5 @@ pnpm doctor         # 环境自检
 
 - 构建规范（必读）：[docs/BUILD-SPEC.md](docs/BUILD-SPEC.md)
 - 构建方案与踩坑记录：[docs/MATCHA-BUILD.md](docs/MATCHA-BUILD.md)
+- 构建与发布链路（GitHub Actions 正式版 / 阿里云效内部版）：[docs/CI-CD.md](docs/CI-CD.md)
 - 更新记录：[CHANGELOG.md](CHANGELOG.md)

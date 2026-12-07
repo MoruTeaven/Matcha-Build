@@ -1,0 +1,155 @@
+name: Release Tauri
+
+# 正式版桌面端发布链路：tag（v<x.y.z>）触发，三平台原生构建安装包并发布 Release。
+# 日常测试走 uTools（另一个自检对话负责），内部/测试版桌面端走阿里云效（见 docs/CI-CD.md）。
+#
+# 前置（需人工一次性完成）：
+#   1. 仓库需先绑定 GitHub remote（本仓库当前无 remote）。
+#   2. 打 tag 前，把 package.json 与 CHANGELOG.md 顶部版本节更新为正式版号（x.y.z，无预发布标识）。
+#      正式版号由维护者命名；本工作流不自动改版本号，只做一致性与格式校验。
+#   3. 如需安装包签名升级，配置仓库 Secrets：TAURI_SIGNING_PRIVATE_KEY / TAURI_SIGNING_PRIVATE_KEY_PASSWORD。
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version:
+        description: '正式版号（须与 package.json 一致，如 0.1.0）'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: 构建 ${{ matrix.os }}
+    outputs:
+      version: ${{ steps.ver.outputs.version }}
+      tag: ${{ steps.ver.outputs.tag }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            rust_target: x86_64-pc-windows-msvc
+          - os: ubuntu-latest
+            rust_target: x86_64-unknown-linux-gnu
+          - os: macos-latest
+            rust_target: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: 安装依赖
+        run: pnpm install --frozen-lockfile
+
+      - name: 校验正式版号
+        id: ver
+        shell: bash
+        run: |
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            VERSION="${{ inputs.version }}"
+          else
+            VERSION="${GITHUB_REF_NAME#v}"
+          fi
+          PKG="$(node -p "require('./package.json').version")"
+          echo "触发版本: $VERSION / package.json: $PKG"
+          if [ "$VERSION" != "$PKG" ]; then
+            echo "::error::版本不一致：触发版本 $VERSION ≠ package.json $PKG"
+            exit 1
+          fi
+          if echo "$VERSION" | grep -q -- '-'; then
+            echo "::error::$VERSION 是预发布版本，正式版必须用 x.y.z（无 -dev 等标识）"
+            exit 1
+          fi
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: 同步桌面端版本号
+        shell: bash
+        run: |
+          node -e "const fs=require('fs');const p='clients/tauri/src-tauri/tauri.conf.json';const c=JSON.parse(fs.readFileSync(p,'utf8'));c.version='${{ steps.ver.outputs.version }}';fs.writeFileSync(p,JSON.stringify(c,null,2)+'\n')"
+
+      - name: 类型检查
+        run: pnpm typecheck
+
+      - name: 安装 Rust 工具链
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.rust_target }}
+
+      - name: 安装 Linux 系统依赖
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev build-essential curl wget file \
+            libxdo-dev libssl-dev libayatana-appindicator3-dev librsvg2-dev
+
+      - name: 构建 Tauri 安装包
+        run: pnpm build:tauri
+        env:
+          TAURI_SIGNING_PRIVATE_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
+          TAURI_SIGNING_PRIVATE_KEY_PASSWORD: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY_PASSWORD }}
+
+      - name: 验证桌面端产物门禁
+        run: pnpm exec matcha verify tauri
+
+      - name: 收集安装包
+        shell: bash
+        run: |
+          mkdir -p artifacts
+          BUNDLE="clients/tauri/src-tauri/target/release/bundle"
+          if [ ! -d "$BUNDLE" ]; then
+            echo "::error::未找到安装包目录 $BUNDLE（tauri 打包可能失败）"
+            exit 1
+          fi
+          find "$BUNDLE" -type f \
+            \( -name '*.exe' -o -name '*.msi' -o -name '*.dmg' \
+               -o -name '*.AppImage' -o -name '*.deb' -o -name '*.rpm' \) \
+            -exec cp {} artifacts/ \;
+          COUNT=$(find artifacts -type f | wc -l)
+          echo "收集到 $COUNT 个安装包"
+          if [ "$COUNT" -eq 0 ]; then
+            echo "::error::bundle 目录存在但没有识别到安装包"
+            exit 1
+          fi
+          ls -la artifacts
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: mocha-tauri-${{ runner.os }}
+          path: artifacts/*
+          if-no-files-found: error
+
+  release:
+    name: 发布 Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+
+      - name: 列出待发布文件
+        run: ls -la artifacts
+
+      - uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.build.outputs.tag }}
+          name: mocha v${{ needs.build.outputs.version }}
+          files: artifacts/*
+          generate_release_notes: true
+          fail_on_unmatched_files: true

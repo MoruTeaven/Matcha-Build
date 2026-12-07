@@ -11,6 +11,7 @@
     "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "@moruteaven/mocha-ui-dom": "workspace:*"
+    "@moruteaven/mocha-ui-dom": "workspace:*",
+    "@tauri-apps/cli": "^2"
   }
 }
