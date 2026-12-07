@@ -1,9 +1,7 @@
 import { existsSync } from 'node:fs';
-import fs from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import cac from 'cac';
-import { execa } from 'execa';
 import pc from 'picocolors';
 import { ConfigError, loadConfig } from './config.mjs';
 import { DEFAULT_GATES, runGates } from './gates/index.mjs';
@@ -11,6 +9,8 @@ import { describePlan, STEPS } from './plan.mjs';
 import { getRunner } from './runner.mjs';
 import { applyChangelog } from './steps/changelog.mjs';
 import { cleanTarget } from './steps/clean.mjs';
+import { runDoctor } from './steps/doctor.mjs';
+import { runReleaseCheck } from './steps/release-check.mjs';
 import { summarizeTarget, writeBuildManifest } from './steps/report.mjs';
 import { removeDir, walkFiles } from './utils/fs.mjs';
 import { banner, log, setTarget } from './utils/log.mjs';
@@ -223,60 +223,59 @@ async function doctorAction(options) {
   try {
     const rootDir = path.resolve(options.cwd ?? process.cwd());
     const config = await loadConfig(rootDir);
-    const checks = [];
-
-    checks.push(['Node', process.version, true]);
-
-    // pnpm 自检：pnpm run 的子进程里 PATH 不含 pnpm 自身的 bin 目录，
-    // spawn pnpm 会误报「未安装」；优先读运行时注入的 npm_config_user_agent。
-    const pnpmFromAgent = process.env.npm_config_user_agent?.match(/pnpm\/([\w.-]+)/)?.[1];
-    if (pnpmFromAgent) {
-      checks.push(['pnpm', `v${pnpmFromAgent}`, true]);
-    } else {
-      try {
-        const { stdout } = await execa('pnpm', ['--version']);
-        checks.push(['pnpm', stdout.trim(), true]);
-      } catch {
-        checks.push(['pnpm', '未检测到（PATH 中无 pnpm）', false]);
-      }
-    }
-
-    try {
-      await import('vite');
-      checks.push(['vite', '可解析', true]);
-    } catch {
-      checks.push(['vite', '不可解析，请安装 vite', false]);
-    }
-
-    for (const [id, target] of Object.entries(config.targets)) {
-      if (target.unavailable) {
-        checks.push([`target ${id}`, target.unavailable, false]);
-        continue;
-      }
-      try {
-        const runner = getRunner(target.runner);
-        const preflight = await runner.preflight?.(target, { rootDir, config, env: 'dev' });
-        checks.push([`target ${id}`, preflight ? '就绪' : '就绪', true]);
-      } catch (error) {
-        checks.push([`target ${id}`, error.message, false]);
-      }
-    }
-
-    try {
-      const stats = await fs.statfs(rootDir);
-      const freeGB = (stats.bfree * stats.bsize) / 1024 ** 3;
-      checks.push(['磁盘剩余', `${freeGB.toFixed(2)} GB`, freeGB > 2]);
-    } catch {
-      checks.push(['磁盘剩余', '无法读取', false]);
-    }
+    const ctx = { rootDir, config, env: 'dev' };
+    const checks = await runDoctor(ctx);
 
     banner('doctor', `${config.app.name}@${config.version}`);
-    for (const [name, detail, ok] of checks) {
-      if (ok) log.success(`${name}：${detail}`);
-      else log.error(`${name}：${detail}`);
+    for (const c of checks) {
+      const line = `${c.name}：${c.detail}`;
+      if (c.ok) log.success(line);
+      else if (c.level === 'warning') log.warn(line);
+      else log.error(line);
     }
 
-    return checks.every(([, , ok]) => ok) ? 0 : 1;
+    const fatal = checks.filter((c) => !c.ok && c.level === 'error');
+    return fatal.length === 0 ? 0 : 1;
+  } catch (error) {
+    return failWith(error);
+  }
+}
+
+async function releaseCheckAction(options) {
+  try {
+    const rootDir = path.resolve(options.cwd ?? process.cwd());
+    const config = await loadConfig(rootDir);
+    const ctx = { rootDir, config, env: 'prod' };
+
+    banner('release-check', `${config.app.name}@${config.version} · 正式版发布门禁`);
+
+    const report = await runReleaseCheck(ctx, {
+      strict: options.strict === true,
+      allowSkip: options.allowSkip ?? [],
+    });
+
+    const labels = { env: '环境', version: '版本与元数据', worktree: '工作树', artifacts: '产物完整性' };
+    for (const [key, label] of Object.entries(labels)) {
+      const layer = report.layers[key];
+      log.info(`${label}：${layer.passed ? '通过' : '未通过'}`);
+      for (const c of layer.checks) {
+        const line = `  ${c.id}：${c.detail}`;
+        if (c.ok) log.dim(line);
+        else if (c.waived) log.warn(`${line}（已豁免）`);
+        else log.error(line);
+      }
+    }
+
+    if (options.json) console.log(JSON.stringify(report, null, 2));
+    log.info(`报告：${path.relative(rootDir, report.reportFile)}`);
+
+    if (report.passed) {
+      banner('放行', `${config.version} 满足正式版发布条件`);
+      return 0;
+    }
+    banner('拦截', `${report.summary.failed} 项未通过，禁止发布正式版`);
+    if (report.summary.gateFailed) return 3;
+    return 1;
   } catch (error) {
     return failWith(error);
   }
@@ -333,6 +332,13 @@ export async function runCli(argv) {
   cli.command('dev [...targets]', '启动开发态').action(devAction);
 
   cli.command('doctor', '环境与依赖自检').action(doctorAction);
+
+  cli
+    .command('release-check', '正式版发布前自检（全绿才放行）')
+    .option('--json', '额外输出机器可读报告')
+    .option('--strict', '把 warning 级检查也视为失败')
+    .option('--allow-skip <target>', '显式允许某端缺席（可重复）')
+    .action(releaseCheckAction);
 
   cli.command('graph', '打印 target → 步骤').action(graphAction);
 

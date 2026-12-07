@@ -15,9 +15,11 @@
     "verify": "matcha verify",
     "clean": "matcha clean",
     "doctor": "matcha doctor",
+    "release:check": "matcha release-check",
     "graph": "matcha graph",
     "typecheck": "tsc -p tsconfig.json --noEmit",
-    "test:storage": "node --test core/test/storage.test.mjs"
+    "test:storage": "node --test core/test/storage.test.mjs",
+    "test:release-check": "node --test packages/matcha/test/release-check.test.mjs"
   },
   "devDependencies": {
     "@moruteaven/matchabuild": "workspace:*",

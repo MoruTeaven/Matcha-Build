@@ -345,6 +345,31 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 门禁在 `build.config.ts` 的 `gates` 里统一开关，**默认全开**。跳过门禁必须在 PR 里写明理由。
 
+### 8.1 发布门禁（release-check）
+
+正式版发布前必须通过 `matcha release-check`（`pnpm release:check`），它是四层质量门禁的最外层：
+
+```
+doctor（环境） → build（构建） → verify/gates（产物） → release-check（发布放行）
+```
+
+检查四层，全绿才放行（退出码 0）：
+
+| 层 | 检查 |
+| --- | --- |
+| 环境 | 复用 doctor：Node / pnpm / vite / 各端 preflight / 磁盘（磁盘为 warning，可用 `--strict` 升级为失败） |
+| 版本与元数据 | 正式版版本号（无 `-dev`）、manifest 版本/env、各端平台清单版本一致、CHANGELOG 顶部版本一致且日期=发布当天 |
+| 工作树 | 构建时与实时 git 均干净、有可追溯 commit（`git.dirty=true` 的产物不得分发） |
+| 产物 | 各端产物非空、无构建失败、门禁全绿、changelog.json 齐全 |
+
+- CLI：`matcha release-check [--json] [--strict] [--allow-skip <target>...]`；退出码 0 放行 / 1 发布层失败 / 2 配置错误 / 3 门禁失败。
+- 端缺席默认拦截，确需缺席用 `--allow-skip <target>` 显式豁免（报告留痕）。
+- 结构化报告写入 `dist/release-check.json`，发布脚本只认退出码。
+- 允许无用户可见条目的正式版（如仅改依赖/内部维护）。
+- 完整策划见 `docs/RELEASE-CHECK.md`。
+
+> 注意：平台清单版本（如 `plugin.json` 的 `version`）必须由构建器从根版本同步写入，禁止手写——手写漂移会被发布门禁拦截（见任务看板对应技术债）。
+
 ---
 
 ## 九、新增一个端的标准动作
