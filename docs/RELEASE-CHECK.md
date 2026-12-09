@@ -4,7 +4,7 @@
 
 > 状态：策划稿 v0.1 · 2026-12-07 · 已确认（2026-12-07）
 > 形态决策：matcha 内核通用命令；严格度：CHANGELOG 日期必须=发布当天、允许无用户可见条目的空版本、端缺席需 `--allow-skip` 显式豁免。
-> 目标载体：`@moruteaven/matchabuild` 新增 `release-check` 命令（通用能力，非 mocha 专属）
+> 目标载体：`@moruteaven/matcha-build` 新增 `release-check` 命令（通用能力，非 mocha 专属）
 > 首个使用者：mocha（`0.1.0-dev.1` → 首个正式版前的发布门禁）
 > 依据：BUILD-SPEC §7 / §8、CHANGELOG 生命周期规则、`matcha doctor` / `matcha verify` 现状
 

@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { execa } from 'execa';
-import { defineRunnerPlugin } from '@moruteaven/matchabuild';
-import { ensureDir, log, removeDir } from '@moruteaven/matchabuild/utils';
+import { defineRunnerPlugin } from '@moruteaven/matcha-build';
+import { ensureDir, log, removeDir } from '@moruteaven/matcha-build/utils';
 
 /** 子进程失败时，stderr 才是真正的现场；只取尾部若干行，避免刷屏 */
 function tailOf(stderr, lines = 40) {

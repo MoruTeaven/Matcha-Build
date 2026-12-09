@@ -2,8 +2,8 @@ import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import path from 'node:path';
 import { execa } from 'execa';
-import { defineRunnerPlugin, getRunner } from '@moruteaven/matchabuild';
-import { ensureDir, log } from '@moruteaven/matchabuild/utils';
+import { defineRunnerPlugin, getRunner } from '@moruteaven/matcha-build';
+import { ensureDir, log } from '@moruteaven/matcha-build/utils';
 
 function resolveTauriCli(clientDir) {
   const require = createRequire(path.join(clientDir, 'package.json'));

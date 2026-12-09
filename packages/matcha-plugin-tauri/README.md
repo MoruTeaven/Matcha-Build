@@ -1,13 +1,13 @@
-# @moruteaven/matchabuild-plugin-tauri
+# @moruteaven/matcha-build-plugin-tauri
 
-[matchabuild](https://www.npmjs.com/package/@moruteaven/matchabuild) 的 Tauri 插件：vite 产出前端资源，可选调用 Tauri CLI 打桌面安装包（`bundle`，如 nsis）。
+[matcha-build](https://www.npmjs.com/package/@moruteaven/matcha-build) 的 Tauri 插件：vite 产出前端资源，可选调用 Tauri CLI 打桌面安装包（`bundle`，如 nsis）。
 
 ## 用法
 
 ```ts
 // build.config.ts
-import { defineBuildConfig } from '@moruteaven/matchabuild';
-import tauriPlugin from '@moruteaven/matchabuild-plugin-tauri';
+import { defineBuildConfig } from '@moruteaven/matcha-build';
+import tauriPlugin from '@moruteaven/matcha-build-plugin-tauri';
 
 export default defineBuildConfig({
   plugins: [tauriPlugin],
@@ -28,7 +28,7 @@ export default defineBuildConfig({
 
 ## 依赖
 
-- peer：`@moruteaven/matchabuild`
+- peer：`@moruteaven/matcha-build`
 - 桌面安装包需要 Rust 工具链与 `@tauri-apps/cli`。
 
 MIT License.

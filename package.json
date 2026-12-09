@@ -1,6 +1,6 @@
 {
   "name": "mocha",
-  "version": "0.1.0-dev.1",
+  "version": "1.0.0",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",
@@ -24,11 +24,11 @@
     "test:selfcheck": "node --test packages/matcha/test/selfcheck.test.mjs"
   },
   "devDependencies": {
-    "@moruteaven/matchabuild": "workspace:*",
-    "@moruteaven/matchabuild-plugin-taro": "workspace:*",
-    "@moruteaven/matchabuild-plugin-tauri": "workspace:*",
-    "@moruteaven/matchabuild-plugin-utools": "workspace:*",
-    "@moruteaven/matchabuild-plugin-ztools": "workspace:*",
+    "@moruteaven/matcha-build": "workspace:*",
+    "@moruteaven/matcha-build-plugin-taro": "workspace:*",
+    "@moruteaven/matcha-build-plugin-tauri": "workspace:*",
+    "@moruteaven/matcha-build-plugin-utools": "workspace:*",
+    "@moruteaven/matcha-build-plugin-ztools": "workspace:*",
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^4.3.4",

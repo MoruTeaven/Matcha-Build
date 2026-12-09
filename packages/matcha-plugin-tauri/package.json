@@ -1,11 +1,11 @@
 {
-  "name": "@moruteaven/matchabuild-plugin-tauri",
+  "name": "@moruteaven/matcha-build-plugin-tauri",
   "version": "1.0.0",
-  "description": "matchabuild 的 Tauri 插件：前端资源 + 桌面安装包",
+  "description": "matcha-build 的 Tauri 插件：前端资源 + 桌面安装包",
   "author": "MoruTeaven <me@MoruTeaven.com>",
   "license": "MIT",
   "keywords": [
-    "matchabuild",
+    "matcha-build",
     "plugin",
     "tauri",
     "desktop"
@@ -24,9 +24,9 @@
     "execa": "^9.6.1"
   },
   "peerDependencies": {
-    "@moruteaven/matchabuild": "^1.0.0"
+    "@moruteaven/matcha-build": "^1.0.0"
   },
   "devDependencies": {
-    "@moruteaven/matchabuild": "workspace:*"
+    "@moruteaven/matcha-build": "workspace:*"
   }
 }

@@ -1,13 +1,13 @@
-# @moruteaven/matchabuild-plugin-utools
+# @moruteaven/matcha-build-plugin-utools
 
-[matchabuild](https://www.npmjs.com/package/@moruteaven/matchabuild) 的 uTools 插件：vite 出前端产物 + uTools 插件清单（`plugin.json` / `preload.js`）就位与校验。
+[matcha-build](https://www.npmjs.com/package/@moruteaven/matcha-build) 的 uTools 插件：vite 出前端产物 + uTools 插件清单（`plugin.json` / `preload.js`）就位与校验。
 
 ## 用法
 
 ```ts
 // build.config.ts
-import { defineBuildConfig } from '@moruteaven/matchabuild';
-import utoolsPlugin from '@moruteaven/matchabuild-plugin-utools';
+import { defineBuildConfig } from '@moruteaven/matcha-build';
+import utoolsPlugin from '@moruteaven/matcha-build-plugin-utools';
 
 export default defineBuildConfig({
   plugins: [utoolsPlugin],
@@ -33,6 +33,6 @@ export default defineBuildConfig({
 
 ## 依赖
 
-- peer：`@moruteaven/matchabuild`（内核导出 `applyManifest` / `applyAssets`，本插件复用，不重写拷贝/校验逻辑）
+- peer：`@moruteaven/matcha-build`（内核导出 `applyManifest` / `applyAssets`，本插件复用，不重写拷贝/校验逻辑）
 
 MIT License.

@@ -56,7 +56,7 @@ const configSchema = z.object({
     displayName: z.string().optional(),
     versionFrom: z.string().default('package.json'),
   }),
-  /** runner 插件列表（由 @moruteaven/matchabuild-plugin-* 提供） */
+  /** runner 插件列表（由 @moruteaven/matcha-build-plugin-* 提供） */
   plugins: z.array(z.any()).default([]),
   core: z
     .object({

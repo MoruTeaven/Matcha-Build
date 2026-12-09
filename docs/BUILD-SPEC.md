@@ -1,7 +1,7 @@
 # 构建统一规范（Build Spec）
 
 > 版本 v1 · 制定日期 2026-11-10 · 适用于所有使用 Matcha Build 构建的项目
-> 实现载体：`@moruteaven/matchabuild`（本仓库 `packages/matcha`），配置唯一真相源 `build.config.ts`
+> 实现载体：`@moruteaven/matcha-build`（本仓库 `packages/matcha`），配置唯一真相源 `build.config.ts`
 
 ---
 
@@ -131,8 +131,8 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 ### 3.2 自研构建逻辑 → `packages/<tool>/`（入库，可发 npm）
 
 - 我们自己的构建器是**源码**，不是第三方脚本，所以入库。
-- 单包发布：`packages/matcha` → `@moruteaven/matchabuild`，CLI 命令 `matcha`。
-- 各项目通过 `devDependencies: { "@moruteaven/matchabuild": "workspace:*" }`（同仓）或版本号（跨仓）引用。
+- 单包发布：`packages/matcha` → `@moruteaven/matcha-build`，CLI 命令 `matcha`。
+- 各项目通过 `devDependencies: { "@moruteaven/matcha-build": "workspace:*" }`（同仓）或版本号（跨仓）引用。
 - **禁止**把 matcha 的代码复制到各项目里改成 `scripts/build.mjs`。
 
 ### 3.3 非 npm 的第三方脚本/二进制 → `tools/vendor/<name>/`（入库，**必须登记**）
@@ -299,7 +299,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 | 源码目录 | 小写，无分隔 | `clients/utools` `clients/ztools` |
 | 产物目录 | 平台对外写法 | `dist/uTools` `dist/ZTools` |
 | target 标识（`build.config.ts` 的 key） | 小写，与源码目录一致 | `utools` `ztools` `taro` `tauri` `web` |
-| npm 包 | `@moruteaven/<kebab>` | `@moruteaven/matchabuild` |
+| npm 包 | `@moruteaven/<kebab>` | `@moruteaven/matcha-build` |
 | CLI 命令 | 包名末段 | `matcha` |
 | 共享包别名 | `@moruteaven/mocha-core`（项目名 + core） | — |
 
@@ -347,7 +347,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 ### 8.1 通用自检（selfcheck）
 
-面向**下游开发者**的发布前自检：`matcha selfcheck`（或 SDK `import { selfcheck } from '@moruteaven/matchabuild'`）。检查四类，全部可配置、可插拔：
+面向**下游开发者**的发布前自检：`matcha selfcheck`（或 SDK `import { selfcheck } from '@moruteaven/matcha-build'`）。检查四类，全部可配置、可插拔：
 
 | 分类 | 检查 |
 | --- | --- |
@@ -404,14 +404,14 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 ## 十二、插件化与生态扩展
 
-**职责宪法：matchabuild 只管「端产物契约的执行与校验」，不管应用层的一切自由。** 编排、产物结构、清单完整性、门禁归构建器；代码里写什么、长什么样、用什么组件库、视觉什么风格、项目之间是否统一观感——全部是应用层的决定。风格差异化（各项目各写 primitives 实现与 token）与家族化（抽共享 ui-dom/token 包，如 `@moruteaven/mocha-ui-dom`）由各项目自行选择，构建器两个方向都不介入。
+**职责宪法：matcha-build 只管「端产物契约的执行与校验」，不管应用层的一切自由。** 编排、产物结构、清单完整性、门禁归构建器；代码里写什么、长什么样、用什么组件库、视觉什么风格、项目之间是否统一观感——全部是应用层的决定。风格差异化（各项目各写 primitives 实现与 token）与家族化（抽共享 ui-dom/token 包，如 `@moruteaven/mocha-ui-dom`）由各项目自行选择，构建器两个方向都不介入。
 
 ### 12.1 边界：什么进内核，什么做插件
 
 | 归属 | 内容 | 判据 |
 | --- | --- | --- |
-| 内核 `@moruteaven/matchabuild` | CLI / 配置 schema / 生命周期 / 门禁引擎 / **vite runner（官方唯一内置）** / static runner / 插件注册表 / **清单与资产通用能力**（`applyManifest`、`applyAssets`，导出给插件调用，内核不再自动执行） | 与具体平台无关的编排能力 |
-| 插件 `@moruteaven/matchabuild-plugin-<id>` | 官方：`taro`（微信/抖音/H5）、`tauri`（桌面）、`utools`、`ztools`；第三方可扩展 Electron、Capacitor、其它小程序平台 | 端专属知识或宿主清单惯例 |
+| 内核 `@moruteaven/matcha-build` | CLI / 配置 schema / 生命周期 / 门禁引擎 / **vite runner（官方唯一内置）** / static runner / 插件注册表 / **清单与资产通用能力**（`applyManifest`、`applyAssets`，导出给插件调用，内核不再自动执行） | 与具体平台无关的编排能力 |
+| 插件 `@moruteaven/matcha-build-plugin-<id>` | 官方：`taro`（微信/抖音/H5）、`tauri`（桌面）、`utools`、`ztools`；第三方可扩展 Electron、Capacitor、其它小程序平台 | 端专属知识或宿主清单惯例 |
 | 宿主类插件的统一模式 | `getRunner('vite').build()` 出前端 → `applyAssets()` 让 logo 等就位 → `applyManifest()` 拷清单/生成 package.json/校验引用 | uTools/ZTools 都遵循这一模式；新增同类平台只需复制这个 40 行插件 |
 
 ### 12.2 插件协议
@@ -426,13 +426,13 @@ export interface RunnerPlugin {
 ```
 
 - 注册方式：`build.config.ts` 的 `plugins: [taroPlugin, tauriPlugin]`；`loadConfig` 时统一注册（所有命令共享）。
-- 未注册的 runner 报错必须带解法：`未知 runner：taro（内置：vite / static）。如需 taro，请安装 @moruteaven/matchabuild-plugin-taro 并在 build.config.ts 的 plugins 里注册`。
+- 未注册的 runner 报错必须带解法：`未知 runner：taro（内置：vite / static）。如需 taro，请安装 @moruteaven/matcha-build-plugin-taro 并在 build.config.ts 的 plugins 里注册`。
 - 内置 runner（`vite` / `static`）**不可被插件覆盖**；同名插件重复注册视为更新（配置热重载场景）。
 
 ### 12.3 写一个第三方插件
 
-1. 建包（如 `@yourscope/matchabuild-plugin-<id>`），`peerDependencies` 声明 `@moruteaven/matchabuild` 兼容范围。
-2. 从 `@moruteaven/matchabuild` 取 `defineRunnerPlugin` / `getRunner`；从 `@moruteaven/matchabuild/utils` 取 `log`、文件系统工具。
+1. 建包（如 `@yourscope/matcha-build-plugin-<id>`），`peerDependencies` 声明 `@moruteaven/matcha-build` 兼容范围。
+2. 从 `@moruteaven/matcha-build` 取 `defineRunnerPlugin` / `getRunner`；从 `@moruteaven/matcha-build/utils` 取 `log`、文件系统工具。
 3. 只允许 import 内核的 `.` 与 `./utils` 两个出口——**禁止**引用内核内部文件（不保证稳定）。
 4. 构建产物必须写进 `target.outDirAbs`，并且自包含（§4 产物契约同样适用）。
 5. 在项目的 `build.config.ts` 里注册。

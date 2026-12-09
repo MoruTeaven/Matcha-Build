@@ -1,6 +1,6 @@
 # mocha
 
-一套代码，多端运行。`core/` 是唯一的业务与 UI 真相源，`clients/*` 只放入口、平台适配器与平台清单，构建统一由 `@moruteaven/matchabuild` 编排。
+一套代码，多端运行。`core/` 是唯一的业务与 UI 真相源，`clients/*` 只放入口、平台适配器与平台清单，构建统一由 `@moruteaven/matcha-build` 编排。
 
 ```bash
 pnpm install

@@ -3,7 +3,7 @@ import {
   applyManifest,
   defineRunnerPlugin,
   getRunner,
-} from '@moruteaven/matchabuild';
+} from '@moruteaven/matcha-build';
 
 /**
  * ZTools 插件式宿主：与 uTools 同构，复用内核 vite runner + 清单能力。

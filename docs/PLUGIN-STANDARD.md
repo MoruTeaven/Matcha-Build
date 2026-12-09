@@ -1,6 +1,6 @@
-# MatchaBuild 插件标准（Plugin Standard）
+# matcha-build 插件标准（Plugin Standard）
 
-> 状态：设计方案（RFC）· 制定日期 2026-12-03 · 适用于本仓库及所有采用 `matchabuild` + `mocha-core` 的项目
+> 状态：设计方案（RFC）· 制定日期 2026-12-03 · 适用于本仓库及所有采用 `matcha-build` + `mocha-core` 的项目
 >
 > 本文是插件体系的**单一真相源**：想新增一个端、新增一种能力，按本文对号入座即可。
 > 实现细节以代码为准；两者冲突时同步修订本文。
@@ -9,13 +9,13 @@
 
 ---
 
-## 术语约定：MatchaBuild / MatchaBuild core / dist
+## 术语约定：matcha-build / matcha-build core / dist
 
 用户口径（2026-12-03）：
 
-- **MatchaBuild**：构建器**项目名**，npm 包为 `@moruteaven/matchabuild`，对应仓库内 `packages/matcha/`。
-- **MatchaBuild core**：MatchaBuild 项目的**格式（契约 / 标准）文件夹**，放插件格式、接口契约与标准定义；与 `dist/` 同级。当前契约实体在 `packages/matcha/src/index.d.ts`，目标目录形态为 `packages/matcha/core/`（尚未落盘，属规划）。
-- **dist**：MatchaBuild 项目的构建产物目录，与 core 同级。
+- **matcha-build**：构建器**项目名**，npm 包为 `@moruteaven/matcha-build`，对应仓库内 `packages/matcha/`。
+- **matcha-build core**：matcha-build 项目的**格式（契约 / 标准）文件夹**，放插件格式、接口契约与标准定义；与 `dist/` 同级。当前契约实体在 `packages/matcha/src/index.d.ts`，目标目录形态为 `packages/matcha/core/`（尚未落盘，属规划）。
+- **dist**：matcha-build 项目的构建产物目录，与 core 同级。
 
 > ⚠️ 必须与应用项目的同名目录区分：本仓库根是应用项目 `mocha`，它也有 `core/`（`@moruteaven/mocha-core`，共享业务与 UI）和 `dist/`（应用产物）。两者层级不同：
 >
@@ -23,13 +23,13 @@
 > mocha/                       ← 应用项目（根 package.json name = mocha）
 > ├─ core/                     ← 应用共享层（业务 / UI）
 > ├─ clients/                  ← 五个端适配层
-> ├─ packages/matcha/          ← MatchaBuild 项目（构建器）
-> │  ├─ core/                  ← MatchaBuild core：格式 / 契约（目标形态）
-> │  └─ dist/                  ← MatchaBuild 产物（目标形态）
+> ├─ packages/matcha/          ← matcha-build 项目（构建器）
+> │  ├─ core/                  ← matcha-build core：格式 / 契约（目标形态）
+> │  └─ dist/                  ← matcha-build 产物（目标形态）
 > └─ dist/                     ← 应用产物
 > ```
 >
-> 本文出现"契约定义在 core / MatchaBuild core"，指 **MatchaBuild 的格式层**（只放构建期契约，如 `RunnerPlugin`）；出现"应用 `core/`"或单独"`core` 业务代码"，指 `mocha` 的共享业务/UI 层（放运行时能力契约，如 `CapabilityRegistry`）。两者不混用。
+> 本文出现"契约定义在 core / matcha-build core"，指 **matcha-build 的格式层**（只放构建期契约，如 `RunnerPlugin`）；出现"应用 `core/`"或单独"`core` 业务代码"，指 `mocha` 的共享业务/UI 层（放运行时能力契约，如 `CapabilityRegistry`）。两者不混用。
 
 ---
 
@@ -52,7 +52,7 @@
 | 维度 | 构建端插件（Build Plugin） | 端能力插件（Capability Plugin） |
 | --- | --- | --- |
 | 解决什么 | 怎么把端编译成产物、产物长什么样 | 业务在端上能调用什么能力（存储/剪贴板/通知…） |
-| 现有实现 | `matchabuild-plugin-taro/tauri/utools/ztools` | 无（能力 presently 写在各端 `adapter.ts`） |
+| 现有实现 | `matcha-build-plugin-taro/tauri/utools/ztools` | 无（能力 presently 写在各端 `adapter.ts`） |
 | 契约 | `RunnerPlugin`（`preflight` / `build` / `dev`） | `Capability` + `CapabilityRegistry`（本文 §9 定义） |
 | 消费者 | matcha 内核（构建期，Node 进程） | 应用 `core` 业务代码（运行期，端上） |
 | 配置位置 | `build.config.ts` 的 `plugins` | `clients/<端>/src/adapter.ts` 的能力注册表 |
@@ -75,10 +75,10 @@
 
 | 插件包 | 类型 | 构建方式 |
 | --- | --- | --- |
-| `@moruteaven/matchabuild-plugin-utools` | 宿主包装型 | `getRunner('vite').build()` → `applyAssets()` → `applyManifest()` |
-| `@moruteaven/matchabuild-plugin-ztools` | 宿主包装型 | 同上（与 utools 仅 id / 清单字段不同） |
-| `@moruteaven/matchabuild-plugin-taro` | 外部 CLI 型 | `execa` 调 `@tarojs/cli build --type <platform>`，按平台分目录搬运产物 |
-| `@moruteaven/matchabuild-plugin-tauri` | 外部 CLI 型 | `getRunner('vite').build()` 出前端 → `execa` 调 `@tauri-apps/cli build` 出安装包 |
+| `@moruteaven/matcha-build-plugin-utools` | 宿主包装型 | `getRunner('vite').build()` → `applyAssets()` → `applyManifest()` |
+| `@moruteaven/matcha-build-plugin-ztools` | 宿主包装型 | 同上（与 utools 仅 id / 清单字段不同） |
+| `@moruteaven/matcha-build-plugin-taro` | 外部 CLI 型 | `execa` 调 `@tarojs/cli build --type <platform>`，按平台分目录搬运产物 |
+| `@moruteaven/matcha-build-plugin-tauri` | 外部 CLI 型 | `getRunner('vite').build()` 出前端 → `execa` 调 `@tauri-apps/cli build` 出安装包 |
 
 内核只内置 `vite` / `static` 两个 runner；其余端一律以插件形式接入（BUILD-SPEC §12.4）。
 
@@ -88,7 +88,7 @@
 
 | 对象 | 规则 | 例 |
 | --- | --- | --- |
-| npm 包名 | `@moruteaven/matchabuild-plugin-<id>` | `@moruteaven/matchabuild-plugin-electron` |
+| npm 包名 | `@moruteaven/matcha-build-plugin-<id>` | `@moruteaven/matcha-build-plugin-electron` |
 | 插件 id | 小写，与 `target.runner`、`clients/<id>/` 目录名一致 | `electron` |
 | 产物目录 | 平台对外写法（可与 id 不同） | `dist/Electron` |
 | CLI 命令 | 不单独提供，统一走 `matcha` | — |
@@ -98,7 +98,7 @@
 ### 3.2 目录结构
 
 ```
-packages/matchabuild-plugin-<id>/
+packages/matcha-build-plugin-<id>/
 ├─ package.json       # 见 §3.3
 ├─ LICENSE            # MIT
 ├─ README.md          # 用法 + 依赖说明
@@ -111,7 +111,7 @@ packages/matchabuild-plugin-<id>/
 
 ```json
 {
-  "name": "@moruteaven/matchabuild-plugin-<id>",
+  "name": "@moruteaven/matcha-build-plugin-<id>",
   "version": "1.0.0",
   "license": "MIT",
   "type": "module",
@@ -120,8 +120,8 @@ packages/matchabuild-plugin-<id>/
   },
   "files": ["src"],
   "dependencies": { "execa": "^9.6.1" },
-  "peerDependencies": { "@moruteaven/matchabuild": "^1.0.0" },
-  "devDependencies": { "@moruteaven/matchabuild": "workspace:*" }
+  "peerDependencies": { "@moruteaven/matcha-build": "^1.0.0" },
+  "devDependencies": { "@moruteaven/matcha-build": "workspace:*" }
 }
 ```
 
@@ -133,7 +133,7 @@ packages/matchabuild-plugin-<id>/
 ### 3.4 `src/index.d.ts` 固定模板
 
 ```ts
-import type { RunnerPlugin } from '@moruteaven/matchabuild';
+import type { RunnerPlugin } from '@moruteaven/matcha-build';
 
 declare const plugin: RunnerPlugin;
 export default plugin;
@@ -143,7 +143,7 @@ export default plugin;
 
 ## 四、`RunnerPlugin` 契约
 
-契约归属 **MatchaBuild core（格式层）**：现实体在 `packages/matcha/src/index.d.ts`，规划迁入 `packages/matcha/core/`。四个字段语义如下：
+契约归属 **matcha-build core（格式层）**：现实体在 `packages/matcha/src/index.d.ts`，规划迁入 `packages/matcha/core/`。四个字段语义如下：
 
 | 字段 | 必填 | 语义 | 约定 |
 | --- | --- | --- | --- |
@@ -198,7 +198,7 @@ manifest: {
 
 ## 六、新增构建插件 Checklist
 
-- [ ] 建 `packages/matchabuild-plugin-<id>/`，按 §3.2 放齐四个文件
+- [ ] 建 `packages/matcha-build-plugin-<id>/`，按 §3.2 放齐四个文件
 - [ ] `src/index.mjs` default export 一个 `defineRunnerPlugin({ id, build, ... })`
 - [ ] `preflight` 的报错带可操作解法；`build` 产物写进 `outDirAbs` 且自包含
 - [ ] 在 `build.config.ts` 的 `plugins` 数组注册，target 的 `runner` 与之对应
@@ -242,7 +242,7 @@ manifest: {
 
 ### 9.1 契约（定义在应用 `core/`，本轮为设计稿）
 
-> 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 MatchaBuild core（构建期**格式**层）混淆。
+> 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 matcha-build core（构建期**格式**层）混淆。
 
 ```ts
 // 应用 core/src/platform/capability.ts（设计稿，尚未落地）
@@ -389,7 +389,7 @@ interface SystemInfoCapability extends Capability {
 
 ## 十二、从现有 `PlatformAdapter` 迁移（渐进，不破坏）
 
-1. 在应用 `core/` 加 `capability.ts` 与新 `CapabilityRegistry`（运行时契约归应用层，不进 MatchaBuild core），**保留** `copyText()` / `now()` 作为 deprecated 兼容字段一个版本周期。
+1. 在应用 `core/` 加 `capability.ts` 与新 `CapabilityRegistry`（运行时契约归应用层，不进 matcha-build core），**保留** `copyText()` / `now()` 作为 deprecated 兼容字段一个版本周期。
 2. 各端 `adapter.ts` 构造 `createCapabilityRegistry({ ... })`，把现有实现注册为 `storage` / `clipboard`。
 3. 业务代码逐步从 `adapter.copyText()` 迁到 `adapter.capabilities.get('clipboard')?.copyText()`。
 4. 兼容期结束后再移除旧字段（走一次版本号变更 + CHANGELOG 说明）。

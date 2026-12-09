@@ -1,8 +1,8 @@
-import { defineBuildConfig } from '@moruteaven/matchabuild';
-import taroPlugin from '@moruteaven/matchabuild-plugin-taro';
-import tauriPlugin from '@moruteaven/matchabuild-plugin-tauri';
-import utoolsPlugin from '@moruteaven/matchabuild-plugin-utools';
-import ztoolsPlugin from '@moruteaven/matchabuild-plugin-ztools';
+import { defineBuildConfig } from '@moruteaven/matcha-build';
+import taroPlugin from '@moruteaven/matcha-build-plugin-taro';
+import tauriPlugin from '@moruteaven/matcha-build-plugin-tauri';
+import utoolsPlugin from '@moruteaven/matcha-build-plugin-utools';
+import ztoolsPlugin from '@moruteaven/matcha-build-plugin-ztools';
 import react from '@vitejs/plugin-react';
 
 /**

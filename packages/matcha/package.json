@@ -1,5 +1,5 @@
 {
-  "name": "@moruteaven/matchabuild",
+  "name": "@moruteaven/matcha-build",
   "version": "1.0.0",
   "description": "配置驱动的多端构建编排器：一条命令构建 web / uTools / ZTools / tauri / taro",
   "author": "MoruTeaven <me@MoruTeaven.com>",

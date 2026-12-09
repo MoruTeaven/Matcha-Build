@@ -1,11 +1,11 @@
 /**
- * @moruteaven/matchabuild 的公开类型。
+ * @moruteaven/matcha-build 的公开类型。
  * 构建工具本身是纯 ESM JS，这里只声明项目在 build.config.ts 与插件包里用到的契约。
  */
 
 /**
  * runner 标识：vite / static 是内核内置，其余由插件提供
- * （如 taro 来自 @moruteaven/matchabuild-plugin-taro）。
+ * （如 taro 来自 @moruteaven/matcha-build-plugin-taro）。
  */
 export type RunnerId = string;
 

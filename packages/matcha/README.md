@@ -1,4 +1,4 @@
-# @moruteaven/matchabuild
+# @moruteaven/matcha-build
 
 配置驱动的多端构建编排器：一条命令构建 web / uTools / ZTools / tauri / taro，产物统一输出到 `dist/`。
 
@@ -6,17 +6,17 @@
 
 | 端 | 插件包 |
 | --- | --- |
-| 微信小程序 / 抖音小程序 / H5 | `@moruteaven/matchabuild-plugin-taro` |
-| 桌面（Tauri 安装包） | `@moruteaven/matchabuild-plugin-tauri` |
-| uTools 插件 | `@moruteaven/matchabuild-plugin-utools` |
-| ZTools 插件 | `@moruteaven/matchabuild-plugin-ztools` |
+| 微信小程序 / 抖音小程序 / H5 | `@moruteaven/matcha-build-plugin-taro` |
+| 桌面（Tauri 安装包） | `@moruteaven/matcha-build-plugin-tauri` |
+| uTools 插件 | `@moruteaven/matcha-build-plugin-utools` |
+| ZTools 插件 | `@moruteaven/matcha-build-plugin-ztools` |
 
 ## 安装
 
 ```bash
-pnpm add -D @moruteaven/matchabuild          # 内核：web 构建 + 门禁 + 产物契约
-pnpm add -D @moruteaven/matchabuild-plugin-taro   # 按需：小程序
-pnpm add -D @moruteaven/matchabuild-plugin-tauri  # 按需：桌面
+pnpm add -D @moruteaven/matcha-build          # 内核：web 构建 + 门禁 + 产物契约
+pnpm add -D @moruteaven/matcha-build-plugin-taro   # 按需：小程序
+pnpm add -D @moruteaven/matcha-build-plugin-tauri  # 按需：桌面
 ```
 
 要求 Node >= 20.10。构建 web / uTools / ZTools 需要 `vite >= 5`（peer，可选）。
@@ -34,8 +34,8 @@ pnpm add -D @moruteaven/matchabuild-plugin-tauri  # 按需：桌面
 在项目根建一个 `build.config.ts`：
 
 ```ts
-import { defineBuildConfig } from '@moruteaven/matchabuild';
-import taroPlugin from '@moruteaven/matchabuild-plugin-taro';
+import { defineBuildConfig } from '@moruteaven/matcha-build';
+import taroPlugin from '@moruteaven/matcha-build-plugin-taro';
 import react from '@vitejs/plugin-react';
 
 export default defineBuildConfig({

@@ -12,3 +12,6 @@ dist/
 # Tauri 构建产物（由 cargo/tauri 生成，可重建）
 clients/tauri/src-tauri/target/
 clients/tauri/src-tauri/gen/
+
+# 发布/排查用临时脚本（一次性，不入库）
+.tmp-*.cjs

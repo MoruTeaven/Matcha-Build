@@ -20,9 +20,9 @@
 >   `{ versions: [{ version, date, items: [{ kind?, date?, text }] }] }`，只含该端可见条目、标签剥掉）。
 >   看给人读的版本直接看仓库里的本文件，产物不带 Markdown。
 
-## 0.1.0-dev.1 — 2026-12-07
+## 1.0.0 — 2026-12-10
 
-- [added] (2026-11-09) 新增 Matcha Build 构建编排器（`@moruteaven/matchabuild`）：一条 `matcha build` 命令即可构建 web / uTools / ZTools / tauri / taro 五个端，产物统一输出到 `dist/`。
+- [added] (2026-11-09) 新增 Matcha Build 构建编排器（`@moruteaven/matcha-build`）：一条 `matcha build` 命令即可构建 web / uTools / ZTools / tauri / taro 五个端，产物统一输出到 `dist/`。
 - [added] (2026-11-09) 新增 `build.config.ts` 作为唯一构建配置，各端不再各自复制构建脚本。
 - [added] (2026-11-09) 新增构建元数据 `dist/build-manifest.json`，记录版本、产物大小与校验结果。
 - [added] (2026-11-10) 小程序端（微信小程序 / H5）产物已打通，可直接导入开发者工具。

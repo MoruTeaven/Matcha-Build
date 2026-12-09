@@ -1,7 +1,7 @@
 # 通用自检工具策划（Self Check）
 
 > 状态：策划稿 v0.1 · 2026-12-07 · 已确认需求方向
-> 载体：`@moruteaven/matchabuild`（matchabuild 内核通用能力）
+> 载体：`@moruteaven/matcha-build`（matcha-build 内核通用能力）
 > 使用者：**下游开发者**——用我们的框架开发自己应用的人，在他们自己项目里跑自检
 > 形态：**CLI 命令 + 可 import 的 SDK** 双形态
 > 前史：`docs/RELEASE-CHECK.md` 是第一版（给 mocha 自己用的发布门禁），检查项写死了 mocha 约定；本策划取代它，改为通用可配置框架。
@@ -137,7 +137,7 @@ Zod schema 默认值保证老项目零配置也能跑（只跑通用默认项）
 ### 5.2 SDK
 
 ```ts
-import { selfcheck } from '@moruteaven/matchabuild';
+import { selfcheck } from '@moruteaven/matcha-build';
 
 const report = await selfcheck({
   cwd: process.cwd(),

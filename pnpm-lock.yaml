@@ -11,19 +11,19 @@ importers:
 
   .:
     devDependencies:
-      '@moruteaven/matchabuild':
+      '@moruteaven/matcha-build':
         specifier: workspace:*
         version: link:packages/matcha
-      '@moruteaven/matchabuild-plugin-taro':
+      '@moruteaven/matcha-build-plugin-taro':
         specifier: workspace:*
         version: link:packages/matcha-plugin-taro
-      '@moruteaven/matchabuild-plugin-tauri':
+      '@moruteaven/matcha-build-plugin-tauri':
         specifier: workspace:*
         version: link:packages/matcha-plugin-tauri
-      '@moruteaven/matchabuild-plugin-utools':
+      '@moruteaven/matcha-build-plugin-utools':
         specifier: workspace:*
         version: link:packages/matcha-plugin-utools
-      '@moruteaven/matchabuild-plugin-ztools':
+      '@moruteaven/matcha-build-plugin-ztools':
         specifier: workspace:*
         version: link:packages/matcha-plugin-ztools
       '@types/react':
@@ -236,7 +236,7 @@ importers:
         specifier: ^9.6.1
         version: 9.6.1
     devDependencies:
-      '@moruteaven/matchabuild':
+      '@moruteaven/matcha-build':
         specifier: workspace:*
         version: link:../matcha
 
@@ -246,19 +246,19 @@ importers:
         specifier: ^9.6.1
         version: 9.6.1
     devDependencies:
-      '@moruteaven/matchabuild':
+      '@moruteaven/matcha-build':
         specifier: workspace:*
         version: link:../matcha
 
   packages/matcha-plugin-utools:
     devDependencies:
-      '@moruteaven/matchabuild':
+      '@moruteaven/matcha-build':
         specifier: workspace:*
         version: link:../matcha
 
   packages/matcha-plugin-ztools:
     devDependencies:
-      '@moruteaven/matchabuild':
+      '@moruteaven/matcha-build':
         specifier: workspace:*
         version: link:../matcha
 

@@ -1,6 +1,6 @@
 # Matcha Build 替代性审计
 
-> 目的：回答「有没有能直接替代 `@moruteaven/matchabuild` 的开源轮子；有就停维护」
+> 目的：回答「有没有能直接替代 `@moruteaven/matcha-build` 的开源轮子；有就停维护」
 > 审计日期：2026-11-11
 
 ## 一句话结论

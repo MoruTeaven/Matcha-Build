@@ -3,7 +3,7 @@ import {
   applyManifest,
   defineRunnerPlugin,
   getRunner,
-} from '@moruteaven/matchabuild';
+} from '@moruteaven/matcha-build';
 
 /**
  * uTools 插件式宿主：复用内核内置的 vite runner 产出前端，

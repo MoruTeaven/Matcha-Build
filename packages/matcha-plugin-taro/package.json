@@ -1,11 +1,11 @@
 {
-  "name": "@moruteaven/matchabuild-plugin-taro",
+  "name": "@moruteaven/matcha-build-plugin-taro",
   "version": "1.0.0",
-  "description": "matchabuild 的 Taro 插件：构建微信小程序 / 抖音小程序 / H5",
+  "description": "matcha-build 的 Taro 插件：构建微信小程序 / 抖音小程序 / H5",
   "author": "MoruTeaven <me@MoruTeaven.com>",
   "license": "MIT",
   "keywords": [
-    "matchabuild",
+    "matcha-build",
     "plugin",
     "taro",
     "miniprogram"
@@ -24,9 +24,9 @@
     "execa": "^9.6.1"
   },
   "peerDependencies": {
-    "@moruteaven/matchabuild": "^1.0.0"
+    "@moruteaven/matcha-build": "^1.0.0"
   },
   "devDependencies": {
-    "@moruteaven/matchabuild": "workspace:*"
+    "@moruteaven/matcha-build": "workspace:*"
   }
 }
