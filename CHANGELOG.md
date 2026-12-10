@@ -20,6 +20,10 @@
 >   `{ versions: [{ version, date, items: [{ kind?, date?, text }] }] }`，只含该端可见条目、标签剥掉）。
 >   看给人读的版本直接看仓库里的本文件，产物不带 Markdown。
 
+## 1.0.1-dev.1 — 2026-12-10
+
+- [fixed] 修复 uTools / ZTools 构建产出的插件清单版本号与项目版本不一致：现在由构建器自动写入，无需手动维护。
+
 ## 1.0.0 — 2026-12-10
 
 - [added] (2026-11-09) 新增 Matcha Build 构建编排器（`@moruteaven/matcha-build`）：一条 `matcha build` 命令即可构建 web / uTools / ZTools / tauri / taro 五个端，产物统一输出到 `dist/`。

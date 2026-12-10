@@ -20,6 +20,7 @@
     "graph": "matcha graph",
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:storage": "node --test core/test/storage.test.mjs",
+    "test:manifest": "node --test packages/matcha/test/manifest.test.mjs",
     "test:release-check": "node --test packages/matcha/test/release-check.test.mjs",
     "test:selfcheck": "node --test packages/matcha/test/selfcheck.test.mjs"
   },

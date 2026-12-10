@@ -174,8 +174,8 @@ export declare function normalizeSelfCheck(raw?: Record<string, unknown>, overri
 
 export declare const CATEGORIES: Array<'config-env' | 'artifacts' | 'release' | 'runtime'>;
 
-/** 通用能力：拷贝平台清单文件、生成 JSON、校验清单引用（插件按需调用） */
-export declare function applyManifest(target: ResolvedTarget, ctx?: BuildContext): Promise<void>;
+/** 通用能力：拷贝平台清单文件、同步版本、生成 JSON、校验清单引用（插件按需调用） */
+export declare function applyManifest(target: ResolvedTarget, ctx: BuildContext): Promise<void>;
 
 /** 通用能力：把 target.assets 列出的文件拷到产物根（插件按需调用） */
 export declare function applyAssets(target: ResolvedTarget, ctx: BuildContext): Promise<void>;
