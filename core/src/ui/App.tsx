@@ -11,9 +11,11 @@ export function App({ adapter }: { adapter: PlatformAdapter }) {
   const [count, setCount] = useState(0);
   const [stored, setStored] = useState<string>('—');
   const [storageReady, setStorageReady] = useState(false);
+  const [linkOpened, setLinkOpened] = useState(false);
 
   // 能力探针：取不到 storage 时禁用演示区，业务侧降级
   const storage = adapter.capabilities.get('storage');
+  const opener = adapter.capabilities.get('opener');
   useEffect(() => {
     setStorageReady(storage != null);
     if (storage) {
@@ -63,6 +65,25 @@ export function App({ adapter }: { adapter: PlatformAdapter }) {
       ) : (
         <Text size="caption" color="#9ca3af">当前端不支持数据存储，演示已隐藏。</Text>
       )}
+
+      <Box style={{ border: '1px solid #d1d5db', padding: 16 }}>
+        <Text size="caption" color="#6b7280">外部链接演示（交给系统默认浏览器）</Text>
+        {opener ? (
+          <Button
+            onPress={async () => {
+              await opener.openExternal('https://example.com/mocha');
+              setLinkOpened(true);
+            }}
+          >
+            在浏览器打开链接
+          </Button>
+        ) : (
+          <Text size="caption" color="#9ca3af">当前端不支持打开外部链接，演示已隐藏。</Text>
+        )}
+        {linkOpened ? (
+          <Text size="caption" color="#16a34a">已交给系统默认浏览器打开。</Text>
+        ) : null}
+      </Box>
 
       <Text size="caption" color="#6b7280">
         版本 {__APP_VERSION__} · 平台 {__PLATFORM__}

@@ -4,12 +4,14 @@
  * core 业务只认契约，不认平台：通过 adapter.capabilities.get('storage') 取能力，
  * 取不到返回 null，由业务侧降级。禁止在业务里 if (平台 === ...) 判断。
  */
+import type { OpenerCapability } from './opener';
 import type { StorageCapability } from './storage';
 
-export type CapabilityId = 'storage';
+export type CapabilityId = 'opener' | 'storage';
 
 /** 能力 id → 接口类型映射；新增能力时各加一行 */
 export interface CapabilityMap {
+  opener: OpenerCapability;
   storage: StorageCapability;
 }
 

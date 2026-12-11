@@ -1,5 +1,7 @@
 import { load, type Store } from '@tauri-apps/plugin-store';
+import { openUrl } from '@tauri-apps/plugin-opener';
 import {
+  assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
   type PlatformAdapter,
@@ -49,9 +51,15 @@ const driver: StorageDriver = {
 export const tauriAdapter: PlatformAdapter = {
   id: 'tauri',
   label: 'Tauri',
-  capabilities: createCapabilityRegistry({ storage: createStorage(driver) }),
-  async copyText(text: string) {
-    await navigator.clipboard?.writeText(text);
-  },
+  capabilities: createCapabilityRegistry({
+    opener: {
+      id: 'opener',
+      async openExternal(url: string) {
+        const safe = assertExternalUrl(url);
+        await openUrl(safe);
+      },
+    },
+    storage: createStorage(driver),
+  }),
   now: () => Date.now(),
 };

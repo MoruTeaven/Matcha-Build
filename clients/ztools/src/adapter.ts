@@ -1,4 +1,5 @@
 import {
+  assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
   type PlatformAdapter,
@@ -15,6 +16,7 @@ interface ZtoolsDbStorage {
 
 interface ZtoolsApi {
   copyText?(text: string): boolean;
+  openExternal?(url: string): void;
   dbStorage?: ZtoolsDbStorage;
 }
 
@@ -48,9 +50,20 @@ const driver: StorageDriver = {
 export const ztoolsAdapter: PlatformAdapter = {
   id: 'ztools',
   label: 'ZTools',
-  capabilities: createCapabilityRegistry({ storage: createStorage(driver) }),
-  async copyText(text: string) {
-    window.ztools?.copyText?.(text);
-  },
+  capabilities: createCapabilityRegistry({
+    opener: {
+      id: 'opener',
+      async openExternal(url: string) {
+        const safe = assertExternalUrl(url);
+        if (window.ztools?.openExternal) {
+          window.ztools.openExternal(safe);
+          return;
+        }
+        // 宿主未提供桥接时退回浏览器新窗口，保证行为可用
+        window.open(safe, '_blank', 'noopener,noreferrer');
+      },
+    },
+    storage: createStorage(driver),
+  }),
   now: () => Date.now(),
 };

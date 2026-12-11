@@ -1,4 +1,5 @@
 import {
+  assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
   type PlatformAdapter,
@@ -15,6 +16,7 @@ interface UtoolsDbStorage {
 
 interface UtoolsApi {
   copyText?(text: string): boolean;
+  openExternal?(url: string): void;
   dbStorage?: UtoolsDbStorage;
 }
 
@@ -48,9 +50,18 @@ const driver: StorageDriver = {
 export const utoolsAdapter: PlatformAdapter = {
   id: 'utools',
   label: 'uTools',
-  capabilities: createCapabilityRegistry({ storage: createStorage(driver) }),
-  async copyText(text: string) {
-    window.utools?.copyText?.(text);
-  },
+  capabilities: createCapabilityRegistry({
+    opener: {
+      id: 'opener',
+      async openExternal(url: string) {
+        const safe = assertExternalUrl(url);
+        if (!window.utools?.openExternal) {
+          throw new Error('当前 uTools 版本不支持打开外部链接');
+        }
+        window.utools.openExternal(safe);
+      },
+    },
+    storage: createStorage(driver),
+  }),
   now: () => Date.now(),
 };

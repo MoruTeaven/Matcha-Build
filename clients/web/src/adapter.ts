@@ -1,4 +1,5 @@
 import {
+  assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
   type PlatformAdapter,
@@ -27,9 +28,16 @@ const driver: StorageDriver = {
 export const webAdapter: PlatformAdapter = {
   id: 'web',
   label: 'Web',
-  capabilities: createCapabilityRegistry({ storage: createStorage(driver) }),
-  async copyText(text: string) {
-    await navigator.clipboard?.writeText(text);
-  },
+  capabilities: createCapabilityRegistry({
+    opener: {
+      id: 'opener',
+      async openExternal(url: string) {
+        const safe = assertExternalUrl(url);
+        const win = window.open(safe, '_blank', 'noopener,noreferrer');
+        if (!win) throw new Error('浏览器拦截了新窗口，请允许弹窗后重试');
+      },
+    },
+    storage: createStorage(driver),
+  }),
   now: () => Date.now(),
 };

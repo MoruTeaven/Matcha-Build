@@ -1,7 +1,20 @@
 export { App } from './ui/App';
 export type { PlatformAdapter } from './platform/adapter';
-export type { CapabilityId, CapabilityMap, CapabilityRegistry } from './platform/capability';
+export type {
+  CapabilityId,
+  CapabilityMap,
+  CapabilityRegistry,
+} from './platform/capability';
 export { createCapabilityRegistry } from './platform/capability';
+export type {
+  ExternalLinkProtocol,
+  OpenerCapability,
+} from './platform/opener';
+export {
+  InvalidExternalUrlError,
+  assertExternalUrl,
+  isExternalUrl,
+} from './platform/opener';
 export type { StorageCapability, StorageDriver } from './platform/storage';
 export { createStorage } from './platform/storage';
 export { buildGreeting } from './domain/greeting';

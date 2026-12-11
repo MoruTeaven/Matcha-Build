@@ -245,8 +245,9 @@ manifest: {
 > 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 matcha-build core（构建期**格式**层）混淆。
 
 ```ts
-// 应用 core/src/platform/capability.ts（设计稿，尚未落地）
+// 应用 core/src/platform/capability.ts
 export type CapabilityId =
+  | 'opener'
   | 'storage'
   | 'clipboard'
   | 'notification'
@@ -259,6 +260,7 @@ export interface Capability {
 
 /** 能力 → 接口类型的映射：新增能力时在这里加一行 */
 export interface CapabilityMap {
+  opener: OpenerCapability;
   storage: StorageCapability;
   clipboard: ClipboardCapability;
   notification: NotificationCapability;
@@ -342,7 +344,27 @@ interface StorageCapability extends Capability {
 
 序列化：统一 JSON（存对象时 `JSON.stringify`，读时 `JSON.parse` 并对解析失败返回 `null`），不让各端各自决定数据格式。
 
-### 10.2 clipboard（已有，迁移即可）
+### 10.2 opener（外部链接，已落地）
+
+```ts
+interface OpenerCapability extends Capability {
+  readonly id: 'opener';
+  /** 用系统默认浏览器打开链接；非法协议抛 InvalidExternalUrlError */
+  openExternal(url: string): Promise<void>;
+}
+```
+
+统一只允许 `http/https/mailto`；实现映射：
+
+| 端 | 底层 API | 说明 |
+| --- | --- | --- |
+| Web | `window.open(url, '_blank', 'noopener,noreferrer')` | 新窗口交给系统默认浏览器 |
+| uTools | `utools.openExternal` | 宿主直接打开系统浏览器 |
+| ZTools | `ztools.openExternal`，缺失时退回 `window.open` | 宿主桥接优先 |
+| Tauri | `@tauri-apps/plugin-opener` 的 `openUrl` | Rust 注册 `tauri-plugin-opener`，权限 `opener:default` |
+| Taro | H5 用 `window.open`；小程序沙箱复制链接兜底 | 小程序没有系统浏览器入口，兜底必须可感知 |
+
+### 10.3 clipboard（已有，迁移即可）
 
 ```ts
 interface ClipboardCapability extends Capability {
@@ -353,7 +375,7 @@ interface ClipboardCapability extends Capability {
 
 现有 `adapter.copyText()` 的实现可直接搬进来：uTools/ZTools 用 `window.utools/ztools.copyText`，Tauri/Web 用 `navigator.clipboard.writeText`，Taro 用 `setClipboardData`。
 
-### 10.3 其余能力占位（先定接口，不实现）
+### 10.4 其余能力占位（先定接口，不实现）
 
 ```ts
 interface NotificationCapability extends Capability {
