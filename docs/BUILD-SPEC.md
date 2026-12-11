@@ -318,10 +318,10 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 > 本节约束的是发布到 npm 的五个包，不是应用端清单（`plugin.json` 仍按上一节从根版本同步，二者互不干扰）。
 
-- **四个端插件包独立编号、独立发版**：`@moruteaven/matcha-build-plugin-taro` / `@moruteaven/matcha-build-plugin-tauri` / `@moruteaven/matcha-build-plugin-utools` / `@moruteaven/matcha-build-plugin-ztools` 各自维护自己的 `version`，不随内核 `@moruteaven/matcha-build` 同步发版。
+- **四个端插件包各自一个 GitHub 仓库、独立编号、独立发版**：`@moruteaven/matcha-build-plugin-taro` / `@moruteaven/matcha-build-plugin-tauri` / `@moruteaven/matcha-build-plugin-utools` / `@moruteaven/matcha-build-plugin-ztools` 分别维护独立源码仓库、版本号、更新记录与发布流水线，不随内核 `@moruteaven/matcha-build` 同步发版。
 - **无实质更新不跟发**：插件包在本轮没有实质性变更时，禁止跟随内核一并增量发布。
 - 内核 `@moruteaven/matcha-build` 的发版只要求与其 peer 承诺（各插件 `peerDependencies: ^1.0.0`）保持兼容区间即可。
-- **npm 与 GitHub 发行版同步发布**：本轮正式版一旦公开发布，npm 包与 GitHub Release 必须同步发布、使用同一个正式版本号；GitHub Release 是该正式版本的公开交付入口。插件包独立发版规则不变，只有实际发布的包才进入对应发布集合。
+- **npm 与对应 GitHub 发行版同步发布**：每个包只在自己的 GitHub 仓库发行。本轮正式版一旦公开发布，npm 包与该仓库的 GitHub Release 必须同步发布、使用同一个正式版本号；GitHub Release 是该正式版本的公开交付入口。插件包独立发版规则不变，只有实际发布的包才进入对应发布集合。
 - 正式版号命名权归维护者（见 §6 与 CHANGELOG 生命周期）。
 
 ### 7.1 更新日志按端裁剪
