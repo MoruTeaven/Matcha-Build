@@ -15,15 +15,15 @@
 
 ### 本地工作区布局（2026-12-12 起）
 
-每个包一个独立工作区，互不依赖 monorepo 内部链接：
+统一目录 `F:\Code\OpenSource\matcha\` 下，每个项目一个子目录，互不依赖 monorepo 内部链接：
 
 | 工作区 | 路径 | 说明 |
 | --- | --- | --- |
-| 内核 | `F:\Code\OpenSource\mocha` | 本仓库（matcha-build 主仓库），消费 npm 上的四个插件 |
-| taro 插件 | `F:\Code\OpenSource\matcha-build-plugin-taro` | 独立 clone，独立发版 |
-| tauri 插件 | `F:\Code\OpenSource\matcha-build-plugin-tauri` | 独立 clone，独立发版 |
-| utools 插件 | `F:\Code\OpenSource\matcha-build-plugin-utools` | 独立 clone，独立发版 |
-| ztools 插件 | `F:\Code\OpenSource\matcha-build-plugin-ztools` | 独立 clone，独立发版 |
+| 内核 | `F:\Code\OpenSource\matcha\mocha` | 本仓库（matcha-build 主仓库），消费 npm 上的四个插件 |
+| taro 插件 | `F:\Code\OpenSource\matcha\matcha-build-plugin-taro` | 独立 clone，独立发版 |
+| tauri 插件 | `F:\Code\OpenSource\matcha\matcha-build-plugin-tauri` | 独立 clone，独立发版 |
+| utools 插件 | `F:\Code\OpenSource\matcha\matcha-build-plugin-utools` | 独立 clone，独立发版 |
+| ztools 插件 | `F:\Code\OpenSource\matcha\matcha-build-plugin-ztools` | 独立 clone，独立发版 |
 
 各插件工作区执行 `npm install`（走 npmjs.org）即可获得内核 peer 与依赖；已验证与工作区外完全独立。
 
