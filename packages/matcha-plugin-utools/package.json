@@ -1,6 +1,6 @@
 {
   "name": "@moruteaven/matcha-build-plugin-utools",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "matcha-build 的 uTools 插件：vite 产物 + 插件清单（plugin.json / preload / logo）",
   "author": "MoruTeaven <me@MoruTeaven.com>",
   "license": "MIT",

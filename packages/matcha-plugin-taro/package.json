@@ -1,6 +1,6 @@
 {
   "name": "@moruteaven/matcha-build-plugin-taro",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "matcha-build 的 Taro 插件：构建微信小程序 / 抖音小程序 / H5",
   "author": "MoruTeaven <me@MoruTeaven.com>",
   "license": "MIT",
