@@ -314,6 +314,15 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 - `dist/build-manifest.json` 是构建的**唯一真相**，必须包含：`version` `env` `builtAt` `durationMs` `git.commit` `git.dirty`、每个 target 的 `files/bytes/hash`、每条门禁的 `ok/detail`、`skipped`、`failed`。
 - 平台清单里的版本（如 `plugin.json` 的 `version`）由构建器从根 `package.json` 同步写入，**不手写**。
 
+### 7.0 npm 包发版策略（2026-12-11 定）
+
+> 本节约束的是发布到 npm 的五个包，不是应用端清单（`plugin.json` 仍按上一节从根版本同步，二者互不干扰）。
+
+- **四个端插件包独立编号、独立发版**：`@moruteaven/matcha-build-plugin-taro` / `@moruteaven/matcha-build-plugin-tauri` / `@moruteaven/matcha-build-plugin-utools` / `@moruteaven/matcha-build-plugin-ztools` 各自维护自己的 `version`，不随内核 `@moruteaven/matcha-build` 同步发版。
+- **无实质更新不跟发**：插件包在本轮没有实质性变更时，禁止跟随内核一并增量发布。
+- 内核 `@moruteaven/matcha-build` 的发版只要求与其 peer 承诺（各插件 `peerDependencies: ^1.0.0`）保持兼容区间即可。
+- 正式版号命名权归维护者（见 §6 与 CHANGELOG 生命周期）。
+
 ### 7.1 更新日志按端裁剪
 
 - 源是根 `CHANGELOG.md`（单一真相源）；条目行开头可带端标签：`- [web] …`、`- [web,taro] …`（分隔符支持中英文逗号、顿号）。

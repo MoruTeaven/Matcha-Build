@@ -218,7 +218,7 @@ manifest: {
 
 ### 7.1 已知待对齐项（设计为规范，代码尚未完全符合）
 
-- **清单版本未由构建器写入**：BUILD-SPEC §7 承诺"plugin.json 的 version 由构建器从根 package.json 同步写入"，但 `applyManifest()` 只做拷贝/生成/校验，没有写 version；`clients/utools/plugin.json` 与 `clients/ztools/plugin.json` 仍手写 `0.1.0`，与根版本 `0.1.0-dev.1` 已漂移。已登记看板任务 `t-mx7nbt9p-qbwg4v`，修复前按"端自己维护版本"理解。
+- ~~**清单版本未由构建器写入**~~：BUILD-SPEC §7 承诺"plugin.json 的 version 由构建器从根 package.json 同步写入"——已于 commit `3f01cc9` 修复：`applyManifest(target, ctx)` 把 `ctx.config.version` 写回产物 `plugin.json`，其余字段与 UTF-8 中文原样保留；相关看板任务 `t-mxgcw2bh-e44qep` / `t-mx7nbt9p-qbwg4v` / `t-mxhn0v76-x4khux` 为重复登记，建议择一验收。
 - **taro 插件重复解析 CLI**：`preflight` 与 `build` 各解析一次 `@tarojs/cli`，可让 `build` 复用 `preflight` 返回值。
 - **`manifest.kind` 未分派**：宿主类插件重复同一套 `applyAssets`+`applyManifest`，可考虑内核按 `kind` 提供标准 build 函数。
 
