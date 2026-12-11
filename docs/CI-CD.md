@@ -11,6 +11,8 @@
 
 三条通道互不覆盖：测试不发版，正式版只走 GitHub Release 与 npmjs.org，内部版只走云效。
 
+> **注意**：四个插件于 2026-12-11 拆为独立仓库后，主仓库以 registry 版本（`^1.0.1`）消费插件。若本机 `~/.npmrc` 的 `@moruteaven:registry` 仍指向阿里云错误渠道（见看板 `t-mxiwwdkw-6s88j9`），安装时需带覆盖：`pnpm install --config.@moruteaven:registry=https://registry.npmjs.org/`。插件本地联调时可在对应插件仓库开发后发布，或临时改回 `workspace:*`。
+
 ### 正式版同步发布规则（2026-12-11 定）
 
 - **版本同步**：npm 发布与**该包所属 GitHub 仓库**的 Release 必须同步进行，使用同一个正式版本号（如 `1.0.1`）；GitHub tag 使用 `v1.0.1`。

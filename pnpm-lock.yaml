@@ -15,17 +15,17 @@ importers:
         specifier: workspace:*
         version: link:packages/matcha
       '@moruteaven/matcha-build-plugin-taro':
-        specifier: workspace:*
-        version: link:packages/matcha-plugin-taro
+        specifier: ^1.0.1
+        version: 1.0.1(@moruteaven/matcha-build@packages+matcha)
       '@moruteaven/matcha-build-plugin-tauri':
-        specifier: workspace:*
-        version: link:packages/matcha-plugin-tauri
+        specifier: ^1.0.1
+        version: 1.0.1(@moruteaven/matcha-build@packages+matcha)
       '@moruteaven/matcha-build-plugin-utools':
-        specifier: workspace:*
-        version: link:packages/matcha-plugin-utools
+        specifier: ^1.0.1
+        version: 1.0.1(@moruteaven/matcha-build@packages+matcha)
       '@moruteaven/matcha-build-plugin-ztools':
-        specifier: workspace:*
-        version: link:packages/matcha-plugin-ztools
+        specifier: ^1.0.1
+        version: 1.0.1(@moruteaven/matcha-build@packages+matcha)
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -1554,6 +1554,26 @@ packages:
 
   '@leichtgewicht/ip-codec@2.0.5':
     resolution: {integrity: sha512-Vo+PSpZG2/fmgmiNzYK9qWRh8h/CHrwD0mo1h1DzL4yzHNSfWYujGTYsWGreD000gcgmZ7K4Ys6Tx9TxtsKdDw==}
+
+  '@moruteaven/matcha-build-plugin-taro@1.0.1':
+    resolution: {integrity: sha512-MjwLqxzaC4N5Qc1NmA9pxLOz+dRmCCMW0Lz1Jz+2RzrLw60Bu10uga/tz0Uv5JjOkw9E/jgPpYypG3TTcgsJlA==}
+    peerDependencies:
+      '@moruteaven/matcha-build': ^1.0.0
+
+  '@moruteaven/matcha-build-plugin-tauri@1.0.1':
+    resolution: {integrity: sha512-2mn/NHsGl9J0LDhrAMTGnpZ4dUQaXDwryfCFSR/fZMQZKj/y4kaspUfoSgCmVGvRm/SsGirmV+DJKNVhPsEZoA==}
+    peerDependencies:
+      '@moruteaven/matcha-build': ^1.0.0
+
+  '@moruteaven/matcha-build-plugin-utools@1.0.1':
+    resolution: {integrity: sha512-Mg+oV6DhGDkzy3tOXKE70inMDn1IoY2FQ0j3nfeW6QI7KnTB+xLeCcXRxhKsobzpzfeNG2e73tOzgezCULDbtQ==}
+    peerDependencies:
+      '@moruteaven/matcha-build': ^1.0.0
+
+  '@moruteaven/matcha-build-plugin-ztools@1.0.1':
+    resolution: {integrity: sha512-jJELVqQXGolPi4PbrrQoy5ukpIcxzhZ1RxewKbQIuA4DhCslJ/Rg0s7ZNGN7dTWXNNhei255gsX9tjPtD38PMA==}
+    peerDependencies:
+      '@moruteaven/matcha-build': ^1.0.0
 
   '@napi-rs/triples@1.2.0':
     resolution: {integrity: sha512-HAPjR3bnCsdXBsATpDIP5WCrw0JcACwhhrwIAQhiR46n+jm+a2F8kBsfseAuWtSyQ+H3Yebt2k43B5dy+04yMA==}
@@ -7544,6 +7564,24 @@ snapshots:
       '@jridgewell/sourcemap-codec': 1.6.0
 
   '@leichtgewicht/ip-codec@2.0.5': {}
+
+  '@moruteaven/matcha-build-plugin-taro@1.0.1(@moruteaven/matcha-build@packages+matcha)':
+    dependencies:
+      '@moruteaven/matcha-build': link:packages/matcha
+      execa: 9.6.1
+
+  '@moruteaven/matcha-build-plugin-tauri@1.0.1(@moruteaven/matcha-build@packages+matcha)':
+    dependencies:
+      '@moruteaven/matcha-build': link:packages/matcha
+      execa: 9.6.1
+
+  '@moruteaven/matcha-build-plugin-utools@1.0.1(@moruteaven/matcha-build@packages+matcha)':
+    dependencies:
+      '@moruteaven/matcha-build': link:packages/matcha
+
+  '@moruteaven/matcha-build-plugin-ztools@1.0.1(@moruteaven/matcha-build@packages+matcha)':
+    dependencies:
+      '@moruteaven/matcha-build': link:packages/matcha
 
   '@napi-rs/triples@1.2.0': {}
 
