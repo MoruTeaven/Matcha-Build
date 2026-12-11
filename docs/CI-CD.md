@@ -13,6 +13,20 @@
 
 > **注意**：四个插件于 2026-12-11 拆为独立仓库后，主仓库以 registry 版本（`^1.0.1`）消费插件。若本机 `~/.npmrc` 的 `@moruteaven:registry` 仍指向阿里云错误渠道（见看板 `t-mxiwwdkw-6s88j9`），安装时需带覆盖：`pnpm install --config.@moruteaven:registry=https://registry.npmjs.org/`。插件本地联调时可在对应插件仓库开发后发布，或临时改回 `workspace:*`。
 
+### 本地工作区布局（2026-12-12 起）
+
+每个包一个独立工作区，互不依赖 monorepo 内部链接：
+
+| 工作区 | 路径 | 说明 |
+| --- | --- | --- |
+| 内核 | `F:\Code\OpenSource\mocha` | 本仓库（matcha-build 主仓库），消费 npm 上的四个插件 |
+| taro 插件 | `F:\Code\OpenSource\matcha-build-plugin-taro` | 独立 clone，独立发版 |
+| tauri 插件 | `F:\Code\OpenSource\matcha-build-plugin-tauri` | 独立 clone，独立发版 |
+| utools 插件 | `F:\Code\OpenSource\matcha-build-plugin-utools` | 独立 clone，独立发版 |
+| ztools 插件 | `F:\Code\OpenSource\matcha-build-plugin-ztools` | 独立 clone，独立发版 |
+
+各插件工作区执行 `npm install`（走 npmjs.org）即可获得内核 peer 与依赖；已验证与工作区外完全独立。
+
 ### 正式版同步发布规则（2026-12-11 定）
 
 - **版本同步**：npm 发布与**该包所属 GitHub 仓库**的 Release 必须同步进行，使用同一个正式版本号（如 `1.0.1`）；GitHub tag 使用 `v1.0.1`。
