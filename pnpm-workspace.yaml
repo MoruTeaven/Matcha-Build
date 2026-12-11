@@ -12,6 +12,12 @@ allowBuilds:
   core-js-pure: true
   esbuild: true
 
+# 自建包豁免最小发布年龄策略：@moruteaven 包由我们自己发布，
+# 发布当天即被 CI/本地 frozen 安装判违规（ERR_PNPM_MINIMUM_RELEASE_AGE_VIOLATION）。
+# 对自家 scope 豁免，其余第三方包仍受策略约束。
+minimumReleaseAgeExclude:
+  - '@moruteaven/*'
+
 # Taro 4.3.2 的 peerDependencies 把 webpack 精确钉在 5.91.0；
 # 其它包声明 ^5 会让 pnpm 解析出 5.112（EntryDependency 已换路径、ProgressPlugin
 # schema 更严），webpackbar 会拿到错误副本。这里统一到 Taro 要求的版本。
