@@ -102,9 +102,9 @@ export default defineBuildConfig({
       env: { VITE_PLATFORM: 'tauri' },
       define: { __PLATFORM__: 'tauri' },
       port: 1420,
-      bundle: ['nsis'],
-      // 桌面端必须真实打包：缺 Rust/CLI 时直接失败，避免 CI 把「只出前端资源」误判为成功。
-      // 本地未装工具链时可用 matcha build web/utools 等快速验证，不要靠这里的兜底。
+      // 不钉死 bundle 目标：tauri.conf.json 为 targets: "all"，
+      // 各平台原生出包（Windows nsis/msi、Linux deb/AppImage、macOS dmg），
+      // 钉死 ['nsis'] 会让 Linux/macOS 静默无产物。
       optional: false,
     },
   },
