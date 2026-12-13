@@ -30,9 +30,19 @@ const fakeOpener = { id: 'opener' };
 const fakeClipboard = { id: 'clipboard' };
 const fakeFile = { id: 'file' };
 const fakeShare = { id: 'share' };
+const fakeImage = { id: 'image' };
+const fakeVideo = { id: 'video' };
 
 test('CAPABILITY_IDS 覆盖全部已定义能力', () => {
-  assert.deepEqual([...CAPABILITY_IDS], ['clipboard', 'file', 'opener', 'share', 'storage']);
+  assert.deepEqual([...CAPABILITY_IDS], [
+    'clipboard',
+    'file',
+    'image',
+    'opener',
+    'share',
+    'storage',
+    'video',
+  ]);
 });
 
 test('空注册：available 为空数组，get 返回 null 不抛', () => {
@@ -57,9 +67,11 @@ test('全部注册：available 与 CAPABILITY_IDS 顺序一致', () => {
   const registry = createCapabilityRegistry({
     clipboard: fakeClipboard,
     file: fakeFile,
+    image: fakeImage,
     opener: fakeOpener,
     share: fakeShare,
     storage: fakeStorage,
+    video: fakeVideo,
   });
   assert.deepEqual(registry.available, [...CAPABILITY_IDS]);
 });

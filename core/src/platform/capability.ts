@@ -8,15 +8,25 @@
  */
 import type { ClipboardCapability } from './clipboard';
 import type { FileCapability } from './file';
+import type { ImageCapability } from './image';
 import type { OpenerCapability } from './opener';
 import type { ShareCapability } from './share';
 import type { StorageCapability } from './storage';
+import type { VideoCapability } from './video';
 
 /**
  * 全部能力 id 的唯一真相源：CapabilityId 由它推导，新增能力只改这一行
  * （再加 CapabilityMap 一行）。导出给 agent / 工具做枚举，避免读文档猜。
  */
-export const CAPABILITY_IDS = ['clipboard', 'file', 'opener', 'share', 'storage'] as const;
+export const CAPABILITY_IDS = [
+  'clipboard',
+  'file',
+  'image',
+  'opener',
+  'share',
+  'storage',
+  'video',
+] as const;
 
 export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 
@@ -24,9 +34,11 @@ export type CapabilityId = (typeof CAPABILITY_IDS)[number];
 export interface CapabilityMap {
   clipboard: ClipboardCapability;
   file: FileCapability;
+  image: ImageCapability;
   opener: OpenerCapability;
   share: ShareCapability;
   storage: StorageCapability;
+  video: VideoCapability;
 }
 
 export interface CapabilityRegistry {

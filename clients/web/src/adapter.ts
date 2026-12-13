@@ -3,10 +3,81 @@ import {
   createCapabilityRegistry,
   createStorage,
   type FileCapability,
+  type ImageCapability,
+  type PickedMedia,
+  type PickMediaOptions,
   type PlatformAdapter,
   type ShareCapability,
   type StorageDriver,
+  type VideoCapability,
 } from '@moruteaven/mocha-core';
+
+/**
+ * 媒体选取：`<input type="file">` + blob URL。
+ *
+ * 图片与视频共用这段逻辑，两者在 Web 端唯一的差异就是 `accept`——桌面浏览器
+ * 两者都进文件选择器，移动端则由系统把它映射成「照片图库 / 相册」。
+ * 返回的 `url` 是 blob URL，调用方用完必须调 `dispose()` 释放。
+ */
+function pickFromInput(
+  accept: string,
+  { multiple = false, max = 7 }: PickMediaOptions = {},
+): Promise<PickedMedia[] | null> {
+  return new Promise((resolve) => {
+    const input = document.createElement('input');
+    input.type = 'file';
+    input.accept = accept;
+    if (multiple) input.multiple = true;
+    input.style.display = 'none';
+    document.body.appendChild(input);
+
+    const cleanup = () => {
+      input.onchange = null;
+      input.oncancel = null;
+      input.remove();
+    };
+
+    input.onchange = () => {
+      // 必须在移除 input 前取快照，否则 files 会随元素失效
+      const files = Array.from(input.files ?? []).slice(0, multiple ? max : 1);
+      cleanup();
+      if (files.length === 0) {
+        resolve(null);
+        return;
+      }
+      resolve(
+        files.map((file) => {
+          const url = URL.createObjectURL(file);
+          return {
+            name: file.name,
+            url,
+            // 部分系统给不出 MIME，退成二进制类型而不是编一个 image/jpeg
+            mime: file.type || 'application/octet-stream',
+            size: file.size,
+            dispose: () => URL.revokeObjectURL(url),
+          };
+        }),
+      );
+    };
+    // Chrome 113+ 有 cancel 事件；更早的浏览器取消时不会触发 change
+    input.oncancel = () => {
+      cleanup();
+      resolve(null);
+    };
+
+    input.click();
+  });
+}
+
+const image: ImageCapability = {
+  id: 'image',
+  pickImage: (options) => pickFromInput('image/*', options),
+};
+
+const video: VideoCapability = {
+  id: 'video',
+  pickVideo: (options) => pickFromInput('video/*', options),
+};
 
 /** localStorage 是同步 API，这里 async 包一层统一成 Promise */
 const driver: StorageDriver = {
@@ -149,7 +220,9 @@ export const webAdapter: PlatformAdapter = {
     },
     storage: createStorage(driver),
     file,
+    image,
     share,
+    video,
   }),
   now: () => Date.now(),
 };

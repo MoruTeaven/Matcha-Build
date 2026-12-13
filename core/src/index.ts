@@ -19,7 +19,10 @@ export type {
   OpenTextFileOptions,
   SaveTextFileOptions,
 } from './platform/file';
+export type { ImageCapability } from './platform/image';
+export type { PickedMedia, PickMediaOptions } from './platform/media';
 export type { ShareCapability, ShareTextFileOptions } from './platform/share';
+export type { VideoCapability } from './platform/video';
 export type {
   ExternalLinkProtocol,
   OpenerCapability,

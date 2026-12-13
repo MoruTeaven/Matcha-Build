@@ -244,7 +244,7 @@ manifest: {
 
 > 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 matcha-build core（构建期**格式**层）混淆。
 > 下面的清单是目标形态；**已落地的 id 以 `core/src/platform/capability.ts` 的 `CAPABILITY_IDS` 为准**
-> （现为 `clipboard` / `file` / `opener` / `share` / `storage`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
+> （现为 `clipboard` / `file` / `image` / `opener` / `share` / `storage` / `video`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
 
 ```ts
 // 应用 core/src/platform/capability.ts
@@ -252,9 +252,11 @@ export type CapabilityId =
   | 'opener'
   | 'storage'
   | 'clipboard'
+  | 'file'
+  | 'image'
+  | 'video'
   | 'share'
   | 'notification'
-  | 'file'
   | 'systemInfo';
 
 export interface Capability {
@@ -413,7 +415,37 @@ interface ShareCapability extends Capability {
 转发是**分享**动作、不保证落盘；不支持分享的端不注册，也不允许偷偷退化成下载。
 映射见 [core/CAPABILITIES.md §6](../core/CAPABILITIES.md)。
 
-### 10.6 其余能力占位（先定接口，不实现）
+### 10.6 image / video（已落地）
+
+```ts
+interface PickedMedia {
+  name: string;
+  url: string;        // 宿主可直接渲染的地址，不要假设是 http URL
+  mime: string;
+  size?: number;
+  dispose?(): void;   // Web 的 blob URL 必须调用
+}
+
+interface ImageCapability extends Capability {
+  readonly id: 'image';
+  pickImage(options?: PickMediaOptions): Promise<PickedMedia[] | null>;
+}
+
+interface VideoCapability extends Capability {
+  readonly id: 'video';
+  pickVideo(options?: PickMediaOptions): Promise<PickedMedia[] | null>;
+}
+```
+
+图片、视频、文件是**三个**能力而不是一个 `pickFile(accept)`：
+三者在宿主里调起的是三个不同的系统界面（相册 / 相册 / 文件管理器），
+用 `accept` 表达意图并不可靠——同一个 `accept="image/*"` 在部分安卓 ROM 上弹的仍是文件管理器。
+
+返回 `url` 而不是 base64：视频体积会把 base64 的内存开销放大到不可用。取消返回 `null`，不抛错；
+不支持该能力的端不注册。逐端映射、H5 的 base64 坑与桌面端暂不注册的原因见
+[core/CAPABILITIES.md §6](../core/CAPABILITIES.md)。
+
+### 10.7 其余能力占位（先定接口，不实现）
 
 ```ts
 interface NotificationCapability extends Capability {

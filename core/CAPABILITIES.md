@@ -27,7 +27,7 @@ await clipboard?.copyText(url);
 4. **探针不许虚报**：`available` 必须与实际可返回的能力一致。
 5. **存储必须 namespace**：不同功能模块的 key 不得裸奔撞车。
 
-**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'file', 'opener', 'share', 'storage']`），
+**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'file', 'image', 'opener', 'share', 'storage', 'video']`），
 是 `CapabilityId` 类型的唯一真相源；agent 可直接 `import { CAPABILITY_IDS }` 遍历，
 或读 `adapter.capabilities.available` 拿当前端的实际清单。
 
@@ -41,12 +41,15 @@ await clipboard?.copyText(url);
 | `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
 | `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
 | `file` | 已实现 | ✅ | H5·微信 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
+| `image` | 已实现 | ✅ | H5·微信·抖音 | ❌ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
+| `video` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
 | `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
-| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.5 |
-| `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.5 |
+| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
+| `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
 
 > Taro 一栏写 `H5·微信` 表示只有这两种运行环境注册；抖音小程序（tt）没有任何对应 API，按纪律**不注册**而非塞受限实现。
 > `share` 在桌面三端不注册：桌面系统没有通用的「转发给好友」入口，转发语义不成立（另存请用 `file.saveTextFile`）。
+> `image` / `video` 在桌面三端暂不注册：需要 asset 协议（Tauri）或 `file://` 信任（Electron）才能把本地路径变成可渲染地址，属安全面改动，待单独评估后再落地。
 
 ## 二、`opener` —— 打开外部链接（已实现）
 
@@ -132,7 +135,50 @@ await clipboard?.copyText(url);
 **Tauri 权限**：`clients/tauri/src-tauri/capabilities/default.json` 已放行 `$HOME / $DESKTOP / $DOCUMENT / $DOWNLOAD / $TEMP`；
 存到其它盘符（如 `D:`、`F:`）需在该文件里为 `fs:allow-read-text-file` / `fs:allow-write-text-file` 补 scope。
 
-## 六、`share` —— 转发文本文件（已实现）
+## 六、`image` / `video` —— 从相册选取媒体（已实现）
+
+**契约**（共享类型见 [platform/media.ts](src/platform/media.ts)）：
+
+```ts
+pickImage(options?): Promise<PickedMedia[] | null>
+pickVideo(options?): Promise<PickedMedia[] | null>
+// PickedMedia = { name, url, mime, size?, dispose? }
+```
+
+**为什么图片、视频、文件是三个能力**：三者在宿主里调起的是三个不同的系统界面——图片进相册（还能拍照）、
+视频进相册、文件进文件管理器。用 `accept` / MIME 表达这层差异并不可靠（同一个 `accept="image/*"`
+在部分安卓 ROM 上弹的仍是文件管理器），而调用方想表达的是**意图**（"我要一张图"）而不是文件类型。
+这也贴合宿主 API 的真实形态：微信 / 抖音里 `chooseImage`、`chooseVideo`、`chooseMessageFile` 本来就是三个接口。
+
+**为什么返回 url 而不是 base64**：视频动辄几十上百 MB，转 base64 会让内存与主线程同时崩。
+`url` 是「宿主可直接渲染的地址」，各端给的形态不同：
+
+| 端 | `url` 形态 | `dispose` |
+| --- | --- | --- |
+| Web / Taro H5 | `blob:` URL | **必须调用**，否则反复选图会泄漏 |
+| 微信 / 抖音小程序 | 临时文件路径（直接给 `<image>` / `<video>` 的 src） | 无，临时文件由宿主回收 |
+
+| 端 | 图片 | 视频 | 要点 |
+| --- | --- | --- | --- |
+| Web | `<input accept="image/*">` | `<input accept="video/*">` | 桌面进文件选择器，移动端由系统映射成「照片图库 / 相册」 |
+| Taro H5 | 同 Web | 同 Web | **不用** `Taro.chooseImage`，原因见下 |
+| 微信小程序 | `chooseImage`（相册 / 拍照） | `chooseVideo`（单文件，最长 60 秒） | 返回临时路径，可直接渲染 |
+| 抖音小程序 | `chooseImage` | 不注册 | `chooseVideo` 不在 Taro 跨端标注内（`weapp, h5, rn`） |
+| Tauri / uTools / ZTools | 不注册 | 不注册 | 见下方"桌面端为什么暂不注册" |
+
+**H5 的一个坑**：Taro 的 `chooseImage` / `chooseMedia` 在 h5 是真实实现（不是空壳），但
+`taro-h5/dist/api/media/video/chooseMedia.js:157` 对视频做了 `readAsDataURL`——几十 MB 的视频会同时打爆内存与主线程，
+而且图片的 blob URL 也不回收。所以 H5 分支走浏览器原生 `input`，拿 blob URL 并交给调用方 `dispose()`。
+
+**桌面端为什么暂不注册**：桌面要把「本地路径」变成能塞进 `src` 的地址，只有两条路——
+Tauri 的 asset 协议（需在 `tauri.conf.json` 开 `assetProtocol` 并配 scope），或 Electron 的 `file://` 信任
+（依赖宿主是否以 `file://` 加载页面）。两者都是**安全面配置**，不该顺手塞进能力实现里，
+待单独评估后再落地；在此之前桌面用户走「拖文件进窗口」更自然。
+
+**降级语义**：取不到能力就不渲染入口。`multiple` 默认 `false`、`max` 默认 7（微信自身上限是 9）；
+视频很多平台只支持单选（微信 `chooseVideo` 就是），此时 `multiple` 会被忽略。
+
+## 七、`share` —— 转发文本文件（已实现）
 
 **契约**：`shareTextFile({ name, content, mime? }): Promise<boolean>`，转发给其它人 / 应用；用户取消返回 `false`，平台不支持或真实失败才抛错。
 
@@ -146,7 +192,7 @@ await clipboard?.copyText(url);
 
 **降级语义**：取不到 `share` 时直接不渲染转发按钮。不要退化成下载——那是 `file.saveTextFile` 的职责，偷偷替换会让用户以为转发了、实际只拿到个文件。
 
-## 七、`notification` / `systemInfo`（占位）
+## 八、`notification` / `systemInfo`（占位）
 
 | 能力 id | 状态 | 草案接口 | 备注 |
 | --- | --- | --- | --- |
@@ -155,7 +201,7 @@ await clipboard?.copyText(url);
 
 > 占位接口允许按实际需要调整；一旦有端实现并发布即冻结为稳定契约。
 
-## 八、新增一个能力（流程摘要）
+## 九、新增一个能力（流程摘要）
 
 1. 在 `core/src/platform/` 定义接口 + 工厂函数，从 `core/src/index.ts` 导出。
 2. 在 `CAPABILITY_IDS` 与 `CapabilityMap` 各加一行（两处必须同步）。
