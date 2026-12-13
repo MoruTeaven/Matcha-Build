@@ -2,13 +2,18 @@ import { load, type Store } from '@tauri-apps/plugin-store';
 import { openUrl } from '@tauri-apps/plugin-opener';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
+import { convertFileSrc } from '@tauri-apps/api/core';
 import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
   type FileCapability,
+  type ImageCapability,
+  type PickedMedia,
+  type PickMediaOptions,
   type PlatformAdapter,
   type StorageDriver,
+  type VideoCapability,
 } from '@moruteaven/mocha-core';
 
 /**
@@ -93,6 +98,72 @@ const file: FileCapability = {
   },
 };
 
+// ------------------------------------------------------------- 媒体选取
+
+const MIME_BY_EXTENSION: Readonly<Record<string, string>> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  bmp: 'image/bmp',
+  svg: 'image/svg+xml',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  mp4: 'video/mp4',
+  mov: 'video/quicktime',
+  m4v: 'video/x-m4v',
+  webm: 'video/webm',
+  avi: 'video/x-msvideo',
+  mkv: 'video/x-matroska',
+  mpeg: 'video/mpeg',
+  mpg: 'video/mpeg',
+};
+
+const IMAGE_EXTENSIONS = ['jpg', 'jpeg', 'png', 'gif', 'webp', 'bmp', 'svg', 'heic', 'heif'];
+const VIDEO_EXTENSIONS = ['mp4', 'mov', 'm4v', 'webm', 'avi', 'mkv', 'mpeg', 'mpg'];
+
+function mediaFromPath(path: string, fallbackName: string): PickedMedia {
+  const name = path.split(/[\\/]/).pop() ?? fallbackName;
+  const ext = name.split('.').pop()?.toLowerCase() ?? '';
+  return {
+    name,
+    // asset 协议：把本地路径转成 webview 能渲染的地址。
+    // scope 与 fs 读写权限同域（$HOME/$DESKTOP/$DOCUMENT/$DOWNLOAD/$PICTURE/$VIDEO/$TEMP），
+    // 不新增暴露面；见 src-tauri/tauri.conf.json app.security.assetProtocol。
+    url: convertFileSrc(path),
+    mime: MIME_BY_EXTENSION[ext] ?? 'application/octet-stream',
+  };
+}
+
+async function pickMedia(
+  title: string,
+  extensions: string[],
+  options: PickMediaOptions = {},
+): Promise<PickedMedia[] | null> {
+  const picked = await open({
+    title,
+    multiple: options.multiple ?? false,
+    directory: false,
+    filters: [{ name: '媒体文件', extensions }],
+  });
+  if (!picked) return null;
+  const list: string[] = typeof picked === 'string' ? [picked] : picked;
+  const paths = list.slice(0, options.max ?? 7);
+  if (paths.length === 0) return null;
+  return paths.map((path, index) => mediaFromPath(path, `媒体-${index + 1}`));
+}
+
+const image: ImageCapability = {
+  id: 'image',
+  pickImage: (options) => pickMedia('选取图片', IMAGE_EXTENSIONS, options),
+};
+
+const video: VideoCapability = {
+  id: 'video',
+  pickVideo: (options) => pickMedia('选取视频', VIDEO_EXTENSIONS, options),
+};
+
 export const tauriAdapter: PlatformAdapter = {
   id: 'tauri',
   label: 'Tauri',
@@ -116,6 +187,8 @@ export const tauriAdapter: PlatformAdapter = {
     },
     storage: createStorage(driver),
     file,
+    image,
+    video,
   }),
   now: () => Date.now(),
 };

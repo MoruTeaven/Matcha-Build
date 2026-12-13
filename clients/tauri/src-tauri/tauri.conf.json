@@ -16,7 +16,21 @@
         "width": 1000,
         "height": 700
       }
-    ]
+    ],
+    "security": {
+      "assetProtocol": {
+        "enable": true,
+        "scope": [
+          "$HOME/**",
+          "$DESKTOP/**",
+          "$DOCUMENT/**",
+          "$DOWNLOAD/**",
+          "$PICTURE/**",
+          "$VIDEO/**",
+          "$TEMP/**"
+        ]
+      }
+    }
   },
   "bundle": {
     "active": true,

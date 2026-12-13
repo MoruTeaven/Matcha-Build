@@ -6,6 +6,22 @@ import ztoolsPlugin from '@moruteaven/matcha-build-plugin-ztools';
 import react from '@vitejs/plugin-react';
 
 /**
+ * 鸿蒙（hybrid）构建是可选目标，默认不参与 build:taro，原因：
+ * 1. 编译产物要 DevEco / hvigor / ohpm 工具链（本机通常没有）；
+ * 2. Taro 4.3.2 的 CLI 对 `--type harmony-hybrid` 硬编码加载旧包
+ *    `@tarojs/plugin-platform-harmony`（npm 最高 3.6.0，依赖 Taro 3.x，
+ *    与 4.3.2 不兼容）；真正配套 4.x 的是 `@tarojs/plugin-platform-harmony-hybrid`，
+ *    需经 config/index.ts 的 plugins 注册（见该文件条件段）。
+ * 在装有 DevEco 的机器上设 MATCHA_INCLUDE_HARMONY=1 启用。
+ */
+const TARO_PLATFORMS = [
+  'weapp',
+  'h5',
+  'tt',
+  ...(process.env.MATCHA_INCLUDE_HARMONY === '1' ? ['harmony-hybrid'] : []),
+];
+
+/**
  * mocha 的构建配置 —— 唯一真相源。
  *
  * 新增一个端 = 在 targets 里加一条记录，不需要复制 vite.config.ts /
@@ -88,8 +104,8 @@ export default defineBuildConfig({
       runner: 'taro',
       dir: 'clients/taro',
       outDir: 'dist/taro',
-      // 每个平台产物按 dist/taro/<platform> 归集：weapp（微信）/ tt（抖音）/ h5
-      platforms: ['weapp', 'h5', 'tt'],
+      // 每个平台产物按 dist/taro/<platform> 归集；鸿蒙见文件顶部注释
+      platforms: TARO_PLATFORMS,
     },
 
     tauri: {

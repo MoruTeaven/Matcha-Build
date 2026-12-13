@@ -41,15 +41,16 @@ await clipboard?.copyText(url);
 | `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
 | `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
 | `file` | 已实现 | ✅ | H5·微信 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
-| `image` | 已实现 | ✅ | H5·微信·抖音 | ❌ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
-| `video` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
+| `image` | 已实现 | ✅ | H5·微信·抖音·鸿蒙 | ✅ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
+| `video` | 已实现 | ✅ | H5·微信·鸿蒙 | ✅ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
 | `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
 | `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
 | `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
 
 > Taro 一栏写 `H5·微信` 表示只有这两种运行环境注册；抖音小程序（tt）没有任何对应 API，按纪律**不注册**而非塞受限实现。
 > `share` 在桌面三端不注册：桌面系统没有通用的「转发给好友」入口，转发语义不成立（另存请用 `file.saveTextFile`）。
-> `image` / `video` 在桌面三端暂不注册：需要 asset 协议（Tauri）或 `file://` 信任（Electron）才能把本地路径变成可渲染地址，属安全面改动，待单独评估后再落地。
+> 鸿蒙一栏：`image` / `video` 用 `chooseMedia`（标注 `harmony_hybrid, harmony`），`file` / `share` 没有任何对应 API 不注册。
+> `image` / `video` 在 Tauri 走 asset 协议（`convertFileSrc`），uTools / ZTools 暂不注册（需 `file://` 信任，见第六节）。
 
 ## 二、`opener` —— 打开外部链接（已实现）
 
@@ -164,16 +165,18 @@ pickVideo(options?): Promise<PickedMedia[] | null>
 | Taro H5 | 同 Web | 同 Web | **不用** `Taro.chooseImage`，原因见下 |
 | 微信小程序 | `chooseImage`（相册 / 拍照） | `chooseVideo`（单文件，最长 60 秒） | 返回临时路径，可直接渲染 |
 | 抖音小程序 | `chooseImage` | 不注册 | `chooseVideo` 不在 Taro 跨端标注内（`weapp, h5, rn`） |
-| Tauri / uTools / ZTools | 不注册 | 不注册 | 见下方"桌面端为什么暂不注册" |
+| 鸿蒙 | `chooseMedia(mediaType:['image'])` | `chooseMedia(mediaType:['video'])` | `chooseMedia` 是唯一同时覆盖 `harmony` 与 `harmony_hybrid` 的接口 |
+| Tauri | `dialog.open` + `convertFileSrc` | 同左 | asset 协议 scope 与 fs 权限同域（见 src-tauri/tauri.conf.json） |
+| uTools / ZTools | 不注册 | 不注册 | 见下方"uTools / ZTools 为什么暂不注册" |
 
 **H5 的一个坑**：Taro 的 `chooseImage` / `chooseMedia` 在 h5 是真实实现（不是空壳），但
 `taro-h5/dist/api/media/video/chooseMedia.js:157` 对视频做了 `readAsDataURL`——几十 MB 的视频会同时打爆内存与主线程，
 而且图片的 blob URL 也不回收。所以 H5 分支走浏览器原生 `input`，拿 blob URL 并交给调用方 `dispose()`。
 
-**桌面端为什么暂不注册**：桌面要把「本地路径」变成能塞进 `src` 的地址，只有两条路——
-Tauri 的 asset 协议（需在 `tauri.conf.json` 开 `assetProtocol` 并配 scope），或 Electron 的 `file://` 信任
-（依赖宿主是否以 `file://` 加载页面）。两者都是**安全面配置**，不该顺手塞进能力实现里，
-待单独评估后再落地；在此之前桌面用户走「拖文件进窗口」更自然。
+**uTools / ZTools 为什么暂不注册**：Electron 要把「本地路径」变成能塞进 `src` 的地址，只能依赖
+宿主以 `file://` 加载页面（未经真机验证），或读文件转 base64（视频会撑爆内存）。两者都不可靠，
+待验证后再落地；在此之前桌面用户走「拖文件进窗口」更自然。Tauri 走 asset 协议无此问题，
+`convertFileSrc` 直接给可渲染地址，scope 与 fs 读写权限同域。
 
 **降级语义**：取不到能力就不渲染入口。`multiple` 默认 `false`、`max` 默认 7（微信自身上限是 9）；
 视频很多平台只支持单选（微信 `chooseVideo` 就是），此时 `multiple` 会被忽略。

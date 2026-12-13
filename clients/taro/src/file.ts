@@ -38,6 +38,11 @@ function detectEnv(): string {
 export const isWeapp = detectEnv() === 'WEAPP';
 export const isH5 = detectEnv() === 'WEB';
 export const isTt = detectEnv() === 'TT';
+/** 鸿蒙原生（HARMONY）与鸿蒙混合（HARMONYHYBRID）都按鸿蒙处理 */
+export const isHarmony = (() => {
+  const env = detectEnv();
+  return env === 'HARMONY' || env === 'HARMONYHYBRID';
+})();
 
 /**
  * PC 微信（Windows / macOS / 开发者工具）才有 `saveFileToDisk`；

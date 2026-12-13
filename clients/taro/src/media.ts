@@ -7,6 +7,11 @@
  *   可直接塞进 `<image src>` / `<video src>`。
  * - **抖音小程序**：`chooseImage` 支持（Taro 标注 `weapp, alipay, swan, tt, h5`），
  *   但 `chooseVideo` 的标注里没有 tt，所以抖音端只注册 `image`，不注册 `video`。
+ * - **鸿蒙**：`chooseMedia` 的标注是 `weapp, h5, harmony_hybrid, harmony`——唯一同时覆盖
+ *   鸿蒙原生与混合的选媒体接口，所以鸿蒙端图片与视频**统一走 `chooseMedia`**，
+ *   而不是 `chooseImage`（后者只标了 `harmony_hybrid`，纯鸿蒙原生没有）。
+ *   鸿蒙没有 `chooseMessageFile` / `saveFileToDisk` / `shareFileMessage`，
+ *   `file` 与 `share` 在鸿蒙端不注册。
  * - **H5**：**不用** `Taro.chooseImage`。它的 h5 实现
  *   （`taro-h5/dist/api/media/video/chooseMedia.js:157`）会把视频
  *   `readAsDataURL` 成 base64——几十 MB 的视频会同时打爆内存与主线程；
@@ -186,4 +191,48 @@ export const miniVideo: VideoCapability = {
       throw error;
     }
   },
+};
+
+// ---------------------------------------------------------------- 鸿蒙
+
+/**
+ * 鸿蒙（原生与混合）的媒体选取。
+ * `chooseMedia` 是唯一同时覆盖 `harmony` 与 `harmony_hybrid` 的选媒体接口，
+ * 且能按 `mediaType` 区分图片与视频，因此两端共用。
+ */
+function harmonyPick(
+  mediaType: 'image' | 'video',
+  options: PickMediaOptions = {},
+): Promise<PickedMedia[] | null> {
+  return Taro.chooseMedia({
+    count: options.multiple ? (options.max ?? 7) : 1,
+    mediaType: [mediaType],
+    sourceType: ['album', 'camera'],
+    ...(mediaType === 'video' ? { maxDuration: 60 } : {}),
+  })
+    .then((res) => {
+      const files = (res.tempFiles ?? []) as { tempFilePath: string; size?: number }[];
+      if (files.length === 0) return null;
+      return files.map((file, index) =>
+        fromTempFile(
+          file.tempFilePath,
+          file.size,
+          mediaType === 'image' ? `image-${index + 1}` : 'video.mp4',
+        ),
+      );
+    })
+    .catch((error) => {
+      if (isCancel(error)) return null;
+      throw error;
+    });
+}
+
+export const harmonyImage: ImageCapability = {
+  id: 'image',
+  pickImage: (options) => harmonyPick('image', options),
+};
+
+export const harmonyVideo: VideoCapability = {
+  id: 'video',
+  pickVideo: (options) => harmonyPick('video', options),
 };

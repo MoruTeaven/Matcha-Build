@@ -29,6 +29,7 @@
     "@babel/preset-react": "^8.0.1",
     "@babel/preset-typescript": "^8.0.7",
     "@tarojs/cli": "^4.0.0",
+    "@tarojs/plugin-platform-harmony-hybrid": "4.3.3",
     "@tarojs/taro-loader": "^4.0.0",
     "@tarojs/webpack5-runner": "^4.0.0",
     "@types/react": "^19.0.0",
