@@ -106,12 +106,20 @@ await clipboard?.copyText(url);
 | Tauri | `plugin-dialog` 的 `save` + `plugin-fs` 的 `writeTextFile` | `open` + `readTextFile` | 需前端插件 + Cargo 依赖 + `lib.rs` 注册 + `capabilities` 放行 |
 | uTools | preload 桥接：`utools.showSaveDialog` + `fs.writeFileSync` | `showOpenDialog` + `readFileSync` | 宿主缺对话框 API 或无 Node 时 `fileSupported` 为假 → 不注册 |
 | ZTools | 同 uTools（`ztools.showSaveDialog`） | 同 uTools | 全局对象不同，不共用实现 |
-| 抖音小程序 | 不注册 | 不注册 | 无 `chooseMessageFile` / `saveFileToDisk`，按纪律不注册 |
+| 抖音小程序 | 不注册 | 不注册 | 有 `FileSystemManager`（仅沙箱内）与 `openDocument`，但没有「选文件 / 存到磁盘 / 转发文件」任何一个出入口 |
 
-**小程序的两个平台事实**（决定了为什么这里只能做到这些）：
+**小程序的平台事实**（决定了为什么这里只能做到这些）：
 
 1. `chooseMessageFile` 只**能从聊天记录里选文件**，小程序没有访问手机文件管理器的 API，所以「从手机打开文件」这条路径平台根本不存在。
 2. `saveFileToDisk` 官方标注**仅在 PC 端支持**，手机上调用必然失败，所以手机端不提供另存；手机端想让用户拿到文件，只能走 `share`（转发到聊天，由用户自行保存）——`openDocument` 预览不支持 `.txt` 这类纯文本，指望不上。
+
+**抖音小程序为什么整个不注册**：它的能力结构和微信**不一样**，不是「少几个 API」而是「有进无出」——
+`FileSystemManager`（沙箱内读写）和 `openDocument`（预览 pdf/doc 等）都支持，但
+`chooseMessageFile`、`saveFileToDisk`、`shareFileMessage` **一个都没有**（依据 Taro 4.3.2 类型标注：
+前两者 `@supported weapp`，`saveFileToDisk` 为 `weapp, alipay`）。
+也就是说它能往沙箱写文件，却没有任何 API 把文件交给用户，也没有入口让用户选文件进来；
+可选的只有 `chooseImage` / `chooseVideo` 这类媒体能力，与文本文件无关。
+因此这里不塞「只能读沙箱内文件」的半残实现，文本导出退化为 `clipboard.copyText`。
 
 **为什么不直接对接 Taro 的「统一 API」**：Taro 的文件 API 只是名字统一，H5 端全是空壳
 （`chooseMessageFile` 是 `permanentlyNotSupport`，`saveFileToDisk` / `shareFileMessage` / `getFileSystemManager` 是 `temporarilyNotSupport`），
