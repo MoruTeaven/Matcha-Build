@@ -9,19 +9,27 @@
 ## 〇、调用铁律（core 业务侧必读）
 
 ```ts
+import { CAPABILITY_IDS } from '@moruteaven/mocha-core';
+
 const opener = adapter.capabilities.get('opener');
+const clipboard = adapter.capabilities.get('clipboard');
 if (!opener) {
   // 降级路径：禁用功能 / 内存态 / 提示"当前端不支持"
   return;
 }
 await opener.openExternal(url);
+await clipboard?.copyText(url);
 ```
 
 1. **只认契约，不认平台**：core 里禁止 `if (平台 === 'tauri')` 式判断，禁止 import 平台 SDK。
 2. **能力可以缺失**：`get()` 取不到返回 `null`，绝不抛异常——"不支持"是正常状态。
-3. **全部 Promise**：底层同步 API（localStorage、dbStorage）由实现侧 `async` 包一层。
+3. **全部 Promise**：底层同步 API（localStorage、dbStorage、utools.copyText）由实现侧 `async` 包一层。
 4. **探针不许虚报**：`available` 必须与实际可返回的能力一致。
 5. **存储必须 namespace**：不同功能模块的 key 不得裸奔撞车。
+
+**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'opener', 'storage']`），
+是 `CapabilityId` 类型的唯一真相源；agent 可直接 `import { CAPABILITY_IDS }` 遍历，
+或读 `adapter.capabilities.available` 拿当前端的实际清单。
 
 ## 一、能力总表
 
@@ -31,12 +39,10 @@ await opener.openExternal(url);
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `opener` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/opener.ts](src/platform/opener.ts) |
 | `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
-| `clipboard` | 接口已定 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.3 |
-| `file` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
+| `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
+| `file` | 接口已定 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
 | `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
 | `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
-
-> uTools / ZTools 的宿主桥接声明（`window.utools` / `window.ztools`）已含 `copyText`，注册 `clipboard` 时可直接接上。
 
 ## 二、`opener` —— 打开外部链接（已实现）
 
@@ -66,26 +72,47 @@ await opener.openExternal(url);
 
 **降级语义**：取不到 `storage` 时禁用数据功能或退化为内存态；`clear()` 只清当前 namespace 作用域，`clearAll()` 才全清。
 
-## 四、`clipboard` —— 复制文本（接口已定，未注册）
+## 四、`clipboard` —— 复制文本（已实现）
 
-**契约**：`copyText(text): Promise<void>`。各端实现映射：Web/Tauri 用 `navigator.clipboard.writeText`；Taro 用 `Taro.setClipboardData`；uTools/ZTools 用宿主 `copyText`（桥接声明已就位，只差 `createCapabilityRegistry` 注册一步）。
+**契约**：`copyText(text): Promise<void>`，只写纯文本；**不含读取**（读取剪贴板在多数 WebView 需用户手势/额外权限，隐私敏感，需要时另立能力）。
 
-## 五、`file` / `notification` / `systemInfo`（占位，未冻结）
-
-| 能力 id | 草案接口 | 备注 |
+| 端 | 底层实现 | 要点 |
 | --- | --- | --- |
-| `file` | `pickTextFile(): Promise<{ name; content } \| null>` | 「另存文件」「打开文件」对应槽位；Web 走 File System Access / download，Tauri 走 dialog 插件，宿主类走 preload 的 Node fs，小程序基本只能降级 |
-| `notification` | `show(title, options?): Promise<void>` | Web Notifications API、小程序订阅消息、宿主系统通知 |
-| `systemInfo` | `getHostVersion(): Promise<string \| null>` | 宿主版本探测，纯浏览器端返回 null |
+| Web | `navigator.clipboard.writeText`；非安全上下文退回 `textarea + execCommand('copy')` | `http` / `file://` 没有 async clipboard，兜底路径必须保留 |
+| Taro | `Taro.setClipboardData` | 异步原生；weapp / tt / h5 通用 |
+| Tauri | `navigator.clipboard.writeText` | Tauri 2 webview 原生支持，**无需额外插件** |
+| uTools | `window.utools.copyText` | 同步 API async 包一层；宿主缺失时抛错 |
+| ZTools | `window.ztools.copyText`，缺失时退回 `navigator.clipboard` | 宿主桥接优先，浏览器兜底保可用 |
+
+**降级语义**：取不到 `clipboard` 时把文本展示给用户手动选中复制，或隐藏"复制"按钮。
+
+## 五、`file` / `notification` / `systemInfo`
+
+| 能力 id | 状态 | 草案接口 | 备注 |
+| --- | --- | --- | --- |
+| `file` | 接口已定，未注册 | `pickTextFile(): Promise<{ name; content } \| null>` | 「另存文件」「打开文件」对应槽位；五端差异大（见下） |
+| `notification` | 占位 | `show(title, options?): Promise<void>` | Web Notifications API、小程序订阅消息、宿主系统通知 |
+| `systemInfo` | 占位 | `getHostVersion(): Promise<string \| null>` | 宿主版本探测，纯浏览器端返回 null |
+
+**`file` 的落地方案（下一轮）**：
+
+| 端 | 另存文件 | 打开文件 | 前置条件 |
+| --- | --- | --- | --- |
+| Web | `Blob` + `<a download>` | `<input type="file">` + `FileReader` | 无 |
+| Taro | H5 同 Web；weapp / tt 不注册 | H5 同 Web；小程序用 `chooseMessageFile` | 小程序沙箱无文件系统 |
+| Tauri | `plugin-dialog` 的 `save` + `plugin-fs` 的 `writeTextFile` | `plugin-dialog` 的 `open` + `plugin-fs` 的 `readTextFile` | 需加两个插件 + Rust 注册 + permissions |
+| uTools | `utools.showSaveDialog` + preload 暴露的 `fs.writeFileSync` | `utools.showOpenDialog` + `fs.readFileSync` | 需扩 preload.js 桥接 |
+| ZTools | 同 uTools（`ztools.showSaveDialog`） | 同 uTools（`ztools.showOpenDialog`） | 需扩 preload.js 桥接 |
 
 > 占位接口允许按实际需要调整；一旦有端实现并发布即冻结为稳定契约。
 
 ## 六、新增一个能力（流程摘要）
 
 1. 在 `core/src/platform/` 定义接口 + 工厂函数，从 `core/src/index.ts` 导出。
-2. 各端 `clients/<端>/src/adapter.ts` 注册该能力；**不支持就不注册**，不塞空实现。
-3. 明确降级语义，业务侧取不到时怎么办。
-4. 同步更新本文第一节总表与对应小节。
-5. 至少两个端有实现后再考虑发独立能力包 `@moruteaven/mocha-cap-<id>`。
+2. 在 `CAPABILITY_IDS` 与 `CapabilityMap` 各加一行（两处必须同步）。
+3. 各端 `clients/<端>/src/adapter.ts` 注册该能力；**不支持就不注册**，不塞空实现。
+4. 明确降级语义，业务侧取不到时怎么办。
+5. 同步更新本文第一节总表与对应小节。
+6. 至少两个端有实现后再考虑发独立能力包 `@moruteaven/mocha-cap-<id>`。
 
 详细 Checklist 见 [PLUGIN-STANDARD.md §13](../docs/PLUGIN-STANDARD.md)。

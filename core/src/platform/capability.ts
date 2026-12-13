@@ -6,13 +6,21 @@
  *
  * 各能力的实现状态盘点见 ../../CAPABILITIES.md（随代码分发的唯一清单）。
  */
+import type { ClipboardCapability } from './clipboard';
 import type { OpenerCapability } from './opener';
 import type { StorageCapability } from './storage';
 
-export type CapabilityId = 'opener' | 'storage';
+/**
+ * 全部能力 id 的唯一真相源：CapabilityId 由它推导，新增能力只改这一行
+ * （再加 CapabilityMap 一行）。导出给 agent / 工具做枚举，避免读文档猜。
+ */
+export const CAPABILITY_IDS = ['clipboard', 'opener', 'storage'] as const;
 
-/** 能力 id → 接口类型映射；新增能力时各加一行 */
+export type CapabilityId = (typeof CAPABILITY_IDS)[number];
+
+/** 能力 id → 接口类型映射；新增能力时与 CAPABILITY_IDS 同步各加一行 */
 export interface CapabilityMap {
+  clipboard: ClipboardCapability;
   opener: OpenerCapability;
   storage: StorageCapability;
 }
@@ -29,9 +37,7 @@ export interface CapabilityRegistry {
 export function createCapabilityRegistry(
   entries: Partial<{ [K in CapabilityId]: CapabilityMap[K] }>,
 ): CapabilityRegistry {
-  const available = Object.keys(entries).filter(
-    (key) => entries[key as CapabilityId] != null,
-  ) as CapabilityId[];
+  const available = CAPABILITY_IDS.filter((id) => entries[id] != null);
 
   return {
     available,

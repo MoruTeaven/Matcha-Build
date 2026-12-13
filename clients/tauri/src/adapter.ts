@@ -52,6 +52,16 @@ export const tauriAdapter: PlatformAdapter = {
   id: 'tauri',
   label: 'Tauri',
   capabilities: createCapabilityRegistry({
+    clipboard: {
+      id: 'clipboard',
+      async copyText(text: string) {
+        // Tauri 2 的 webview 支持标准 Clipboard API，无需额外插件
+        if (!navigator.clipboard?.writeText) {
+          throw new Error('当前 WebView 不支持剪贴板写入');
+        }
+        await navigator.clipboard.writeText(text);
+      },
+    },
     opener: {
       id: 'opener',
       async openExternal(url: string) {

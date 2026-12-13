@@ -11,7 +11,8 @@ export type {
   CapabilityMap,
   CapabilityRegistry,
 } from './platform/capability';
-export { createCapabilityRegistry } from './platform/capability';
+export { CAPABILITY_IDS, createCapabilityRegistry } from './platform/capability';
+export type { ClipboardCapability } from './platform/clipboard';
 export type {
   ExternalLinkProtocol,
   OpenerCapability,

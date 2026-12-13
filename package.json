@@ -19,6 +19,7 @@
     "release:check": "matcha release-check",
     "graph": "matcha graph",
     "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test:capability": "node --test core/test/capability.test.mjs",
     "test:storage": "node --test core/test/storage.test.mjs",
     "test:manifest": "node --test packages/matcha/test/manifest.test.mjs",
     "test:release-check": "node --test packages/matcha/test/release-check.test.mjs",

@@ -51,6 +51,15 @@ export const utoolsAdapter: PlatformAdapter = {
   id: 'utools',
   label: 'uTools',
   capabilities: createCapabilityRegistry({
+    clipboard: {
+      id: 'clipboard',
+      async copyText(text: string) {
+        if (!window.utools?.copyText) {
+          throw new Error('当前 uTools 版本不支持复制文本');
+        }
+        window.utools.copyText(text);
+      },
+    },
     opener: {
       id: 'opener',
       async openExternal(url: string) {

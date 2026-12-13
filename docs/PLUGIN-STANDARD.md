@@ -240,9 +240,11 @@ manifest: {
 
 ## 九、核心形态：能力注册表 + 可选探针
 
-### 9.1 契约（定义在应用 `core/`，本轮为设计稿）
+### 9.1 契约（定义在应用 `core/`）
 
 > 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 matcha-build core（构建期**格式**层）混淆。
+> 下面的清单是目标形态；**已落地的 id 以 `core/src/platform/capability.ts` 的 `CAPABILITY_IDS` 为准**
+> （现为 `clipboard` / `opener` / `storage`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
 
 ```ts
 // 应用 core/src/platform/capability.ts
@@ -366,7 +368,7 @@ interface OpenerCapability extends Capability {
 | Tauri | `@tauri-apps/plugin-opener` 的 `openUrl` | Rust 注册 `tauri-plugin-opener`，权限 `opener:default` |
 | Taro | H5 用 `window.open`；小程序沙箱复制链接兜底 | 小程序没有系统浏览器入口，兜底必须可感知 |
 
-### 10.3 clipboard（已有，迁移即可）
+### 10.3 clipboard（已落地）
 
 ```ts
 interface ClipboardCapability extends Capability {
@@ -375,7 +377,7 @@ interface ClipboardCapability extends Capability {
 }
 ```
 
-现有 `adapter.copyText()` 的实现可直接搬进来：uTools/ZTools 用 `window.utools/ztools.copyText`，Tauri/Web 用 `navigator.clipboard.writeText`，Taro 用 `setClipboardData`。
+只写纯文本，不含读取（读取需用户手势/额外权限且隐私敏感，需要时另立能力）。五端实现映射与降级语义见 [core/CAPABILITIES.md §4](../core/CAPABILITIES.md)。
 
 ### 10.4 其余能力占位（先定接口，不实现）
 
@@ -466,7 +468,7 @@ interface SystemInfoCapability extends Capability {
 按建议顺序，均为**后续任务**，本 RFC 不包含实现：
 
 1. 修复清单版本写入（§7.1，已登记 `t-mx7nbt9p-qbwg4v`）。
-2. 在 `core` 落地 `CapabilityRegistry` 与 `storage` / `clipboard` 能力接口，保留旧字段兼容一版。
+2. ~~在 `core` 落地 `CapabilityRegistry` 与 `storage` / `clipboard` 能力接口，保留旧字段兼容一版~~：已完成——`opener` / `storage` / `clipboard` 三能力五端齐全，盘点见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
 3. 六端（web / uTools / ZTools / Taro / Tauri / Electron）按 §10.1 实现 storage，Tauri 补 Rust 插件注册与 permissions。
 4. 内核按 `manifest.kind` 提供宿主类插件的标准 build 函数，消除 §5.1 的重复三步。
 5. 新增 Electron 构建插件（宿主包装型，参照 uTools 模板），打通 IPC + preload 的能力桥。

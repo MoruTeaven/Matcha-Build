@@ -49,6 +49,12 @@ export const taroAdapter: PlatformAdapter = {
   id: 'taro',
   label: '小程序',
   capabilities: createCapabilityRegistry({
+    clipboard: {
+      id: 'clipboard',
+      async copyText(text: string) {
+        await setClipboardData({ data: text });
+      },
+    },
     opener: {
       id: 'opener',
       async openExternal(url: string) {
