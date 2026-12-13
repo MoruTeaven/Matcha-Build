@@ -15,15 +15,8 @@ import {
   type PlatformAdapter,
   type StorageDriver,
 } from '@moruteaven/mocha-core';
-import { h5File, h5Share, isHarmony, isH5, isTt, isWeapp, weappFile, weappShare } from './file';
-import {
-  harmonyImage,
-  harmonyVideo,
-  h5Image,
-  h5Video,
-  miniImage,
-  miniVideo,
-} from './media';
+import { h5File, h5Share, isH5, isTt, isWeapp, weappFile, weappShare } from './file';
+import { h5Image, h5Video, miniImage, miniVideo } from './media';
 
 /** Taro Storage API 本身异步，直接对接 Promise 驱动 */
 const driver: StorageDriver = {
@@ -86,8 +79,6 @@ export const taroAdapter: PlatformAdapter = {
       : {}),
     // 抖音：只有 chooseImage 在跨端标注内，视频与文件都没有入口，按纪律不注册
     ...(isTt ? { image: miniImage } : {}),
-    // 鸿蒙：chooseMedia 覆盖图片与视频；file / share 没有任何对应 API，不注册
-    ...(isHarmony ? { image: harmonyImage, video: harmonyVideo } : {}),
   }),
   now: () => Date.now(),
 };

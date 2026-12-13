@@ -41,15 +41,14 @@ await clipboard?.copyText(url);
 | `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
 | `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
 | `file` | 已实现 | ✅ | H5·微信 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
-| `image` | 已实现 | ✅ | H5·微信·抖音·鸿蒙 | ✅ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
-| `video` | 已实现 | ✅ | H5·微信·鸿蒙 | ✅ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
+| `image` | 已实现 | ✅ | H5·微信·抖音 | ✅ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
+| `video` | 已实现 | ✅ | H5·微信 | ✅ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
 | `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
 | `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
 | `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
 
 > Taro 一栏写 `H5·微信` 表示只有这两种运行环境注册；抖音小程序（tt）没有任何对应 API，按纪律**不注册**而非塞受限实现。
 > `share` 在桌面三端不注册：桌面系统没有通用的「转发给好友」入口，转发语义不成立（另存请用 `file.saveTextFile`）。
-> 鸿蒙一栏：`image` / `video` 用 `chooseMedia`（标注 `harmony_hybrid, harmony`），`file` / `share` 没有任何对应 API 不注册。
 > `image` / `video` 在 Tauri 走 asset 协议（`convertFileSrc`），uTools / ZTools 暂不注册（需 `file://` 信任，见第六节）。
 
 ## 二、`opener` —— 打开外部链接（已实现）
@@ -165,7 +164,6 @@ pickVideo(options?): Promise<PickedMedia[] | null>
 | Taro H5 | 同 Web | 同 Web | **不用** `Taro.chooseImage`，原因见下 |
 | 微信小程序 | `chooseImage`（相册 / 拍照） | `chooseVideo`（单文件，最长 60 秒） | 返回临时路径，可直接渲染 |
 | 抖音小程序 | `chooseImage` | 不注册 | `chooseVideo` 不在 Taro 跨端标注内（`weapp, h5, rn`） |
-| 鸿蒙 | `chooseMedia(mediaType:['image'])` | `chooseMedia(mediaType:['video'])` | `chooseMedia` 是唯一同时覆盖 `harmony` 与 `harmony_hybrid` 的接口 |
 | Tauri | `dialog.open` + `convertFileSrc` | 同左 | asset 协议 scope 与 fs 权限同域（见 src-tauri/tauri.conf.json） |
 | uTools / ZTools | 不注册 | 不注册 | 见下方"uTools / ZTools 为什么暂不注册" |
 

@@ -444,7 +444,8 @@ interface VideoCapability extends Capability {
 返回 `url` 而不是 base64：视频体积会把 base64 的内存开销放大到不可用。取消返回 `null`，不抛错；
 不支持该能力的端不注册。逐端映射、H5 的 base64 坑与 uTools / ZTools 暂不注册的原因见
 [core/CAPABILITIES.md §6](../core/CAPABILITIES.md)。Tauri 走 asset 协议（`convertFileSrc`，scope 与
-fs 权限同域）；鸿蒙用 `chooseMedia`（唯一同时覆盖 `harmony` 与 `harmony_hybrid` 的选媒体接口）。
+fs 权限同域）。鸿蒙端不通过 Taro（Taro 4.3.2 对 harmony 的插件名硬编码了 npm 上的旧包、与 4.x 不配套），
+改由 `clients/harmony` 独立壳构建。
 
 ### 10.7 其余能力占位（先定接口，不实现）
 
