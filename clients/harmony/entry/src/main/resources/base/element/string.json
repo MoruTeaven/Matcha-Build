@@ -1,0 +1,7 @@
+{
+  "string": [
+    { "name": "module_desc", "value": "mocha 鸿蒙端入口模块" },
+    { "name": "ability_desc", "value": "mocha 主界面" },
+    { "name": "ability_label", "value": "mocha" }
+  ]
+}

@@ -1,0 +1,7 @@
+{
+  "name": "entry",
+  "version": "1.0.0",
+  "description": "mocha 鸿蒙入口模块",
+  "main": "",
+  "dependencies": {}
+}

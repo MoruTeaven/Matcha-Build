@@ -44,6 +44,9 @@ export default defineBuildConfig({
       plugins: [react()],
       env: { VITE_PLATFORM: 'web' },
       define: { __PLATFORM__: 'web' },
+      // 鸿蒙端（clients/harmony）复用本产物：壳页 rawfile/index.html 引用 web/entry.js，
+      // 因此接入鸿蒙前需把入口文件名固定为 entry.js（build.rollbackOptions.output.entryFileNames），
+      // 否则壳页要动态扫描 assets 里的入口文件。
       port: 5180,
     },
 

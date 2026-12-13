@@ -1,0 +1,7 @@
+{
+  "name": "mocha-harmony",
+  "version": "0.0.0",
+  "description": "mocha 鸿蒙端：ArkTS 壳 + Web 组件",
+  "dependencies": {},
+  "devDependencies": {}
+}
