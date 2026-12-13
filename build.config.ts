@@ -15,8 +15,13 @@ import react from '@vitejs/plugin-react';
  * runner 插件：内核只内置 vite / static，其余端全部走插件
  * （未注册时构建会报错并提示安装哪个插件包）。
  *
- * 源码目录用小写（clients/utools、clients/ztools），产物用平台规范名
- * （dist/uTools、dist/ZTools），映射只写在 outDir。
+ * 源码目录用小写（clients/utools、clients/ztools、clients/arkts），产物用平台规范名
+ * （dist/uTools、dist/ZTools、dist/ArkTS/harmony），映射只写在 outDir。
+ *
+ * 不走 matcha runner 的端：
+ * - arkts（鸿蒙）：ArkTS 壳 + Web 组件，由 DevEco 编译出 .hap，构建不进 build:taro/web 等命令；
+ *   壳工程在 clients/arkts，产物落 dist/ArkTS/harmony/（分发名大写 ArkTS，源码目录小写 arkts，
+ *   与 clients/utools → dist/uTools 同一套规则）。
  */
 export default defineBuildConfig({
   app: {
@@ -44,7 +49,7 @@ export default defineBuildConfig({
       plugins: [react()],
       env: { VITE_PLATFORM: 'web' },
       define: { __PLATFORM__: 'web' },
-      // 鸿蒙端（clients/harmony）复用本产物：壳页 rawfile/index.html 引用 web/entry.js，
+      // 鸿蒙端（clients/arkts）复用本产物：壳页 rawfile/index.html 引用 web/entry.js，
       // 因此接入鸿蒙前需把入口文件名固定为 entry.js（build.rollbackOptions.output.entryFileNames），
       // 否则壳页要动态扫描 assets 里的入口文件。
       port: 5180,
@@ -93,7 +98,7 @@ export default defineBuildConfig({
       outDir: 'dist/taro',
       // 每个平台产物按 dist/taro/<platform> 归集：weapp（微信）/ tt（抖音）/ h5
       // 鸿蒙不从这里出：Taro 4.3.2 对 harmony 的插件名硬编码了 npm 上的旧包，
-      // 与 4.x 不配套。鸿蒙端改由 clients/harmony（ArkTS 壳 + Web 组件）独立构建。
+      // 与 4.x 不配套。鸿蒙端改由 clients/arkts（ArkTS 壳 + Web 组件）独立构建。
       platforms: ['weapp', 'h5', 'tt'],
     },
 

@@ -1,4 +1,4 @@
-## clients/harmony —— mocha 鸿蒙端（ArkTS 壳 + Web 组件）
+## clients/arkts —— mocha 鸿蒙端（ArkTS 壳 + Web 组件）
 
 与其它端的定位一致：**ArkTS 只当壳，业务全部跑在 Web 组件里**。
 
@@ -15,7 +15,7 @@ harmony = ArkTS 壳    + Web 组件(ArkWeb/Chromium) → clients/web(React + cor
 ### 目录结构
 
 ```
-clients/harmony/
+clients/arkts/
 ├─ AppScope/                        # 应用级配置（bundleName、图标）
 ├─ bridge/
 │  └─ mocha-bridge.d.ts            # JS↔ArkTS 桥的协议契约（TS 类型，可 tsc 校验）
@@ -40,13 +40,21 @@ JS 侧 `bridge.js` 包装成 `window.mochaHarmony`（Promise）。类型契约�
 | `fileSaveText` / `fileOpenText` | 骨架，返回 `not-implemented`，待接 `@ohos.file.fs` + 文件选择器 |
 | `mediaPick` | 骨架，待接 `@ohos.file.picker` |
 
+### 目录命名与产物
+
+源码目录用小写（`clients/arkts`），产物用分发名（`dist/ArkTS/harmony/`），
+与 `clients/utools` → `dist/uTools`、`clients/ztools` → `dist/ZTools` 同一套规则
+（映射只写在 `build.config.ts`）。该端**不走 matcha runner**，由 DevEco 编译，
+不出现在 `build:taro` / `build:web` 等命令里。
+
 ### 如何编译
 
 **本机无法验证**：这台机器没有 DevEco Studio / hvigor / ohpm，ArkTS 代码在此仅静态编写。
 在装有 DevEco Studio 的机器上：
 
-1. DevEco 打开 `clients/harmony`（hvigor 工程）；
-2. `Sync` 后编译，产物在 `entry/build/default/outputs/default/entry-default-signed.hap`；
+1. DevEco 打开 `clients/arkts`（hvigor 工程）；
+2. `Sync` 后编译，产物在 `entry/build/default/outputs/default/entry-default-signed.hap`，
+   按项目规范归档到 `dist/ArkTS/harmony/`；
 3. 把 web 端产物拷进 `entry/src/main/resources/rawfile/web/`，**入口文件名必须是 `entry.js`**
    （`index.html` 硬引这个文件名）；
 4. 真机或模拟器（API 12+）安装运行。

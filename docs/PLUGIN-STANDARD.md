@@ -445,7 +445,7 @@ interface VideoCapability extends Capability {
 不支持该能力的端不注册。逐端映射、H5 的 base64 坑与 uTools / ZTools 暂不注册的原因见
 [core/CAPABILITIES.md §6](../core/CAPABILITIES.md)。Tauri 走 asset 协议（`convertFileSrc`，scope 与
 fs 权限同域）。鸿蒙端不通过 Taro（Taro 4.3.2 对 harmony 的插件名硬编码了 npm 上的旧包、与 4.x 不配套），
-改由 `clients/harmony` 独立壳构建。
+改由 `clients/arkts`（ArkTS 壳 + Web 组件）独立壳构建，产物落 `dist/ArkTS/harmony/`。
 
 ### 10.7 其余能力占位（先定接口，不实现）
 
