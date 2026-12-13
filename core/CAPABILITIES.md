@@ -111,7 +111,13 @@ await clipboard?.copyText(url);
 **小程序的两个平台事实**（决定了为什么这里只能做到这些）：
 
 1. `chooseMessageFile` 只**能从聊天记录里选文件**，小程序没有访问手机文件管理器的 API，所以「从手机打开文件」这条路径平台根本不存在。
-2. `saveFileToDisk` 官方标注**仅在 PC 端支持**，手机上调用必然失败，所以手机端不提供另存；手机端想让用户拿到文件，走 `share`（转发到聊天）或 `openDocument` 预览后由用户自行保存。
+2. `saveFileToDisk` 官方标注**仅在 PC 端支持**，手机上调用必然失败，所以手机端不提供另存；手机端想让用户拿到文件，只能走 `share`（转发到聊天，由用户自行保存）——`openDocument` 预览不支持 `.txt` 这类纯文本，指望不上。
+
+**为什么不直接对接 Taro 的「统一 API」**：Taro 的文件 API 只是名字统一，H5 端全是空壳
+（`chooseMessageFile` 是 `permanentlyNotSupport`，`saveFileToDisk` / `shareFileMessage` / `getFileSystemManager` 是 `temporarilyNotSupport`），
+而且这些空壳在**生产构建里返回成功**（`taro-h5/dist/index.esm.js:193,233`：`NODE_ENV === 'production'` 时 `handle.success({ errMsg: '不支持 API' })`，只有开发环境才 fail）。
+直接对接会导致上线后「导出」弹成功但文件没生成、「导入」拿到 `undefined` 再崩在别处——比不注册更糟。
+详见 [clients/taro/src/file.ts](../clients/taro/src/file.ts) 顶部注释。
 
 **降级语义**：取不到 `file` 时隐藏「导出 / 导入」入口，或退化为把文本展示给用户自行复制；不要因为缺 `saveTextFile` 就整个能力当成不可用（小程序手机端仍能打开文件）。
 

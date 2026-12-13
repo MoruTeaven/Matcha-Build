@@ -1,3 +1,25 @@
+/**
+ * Taro 端的文件能力实现。
+ *
+ * ## 为什么不直接对接 Taro 的「统一 API」
+ *
+ * Taro 的文件类 API 只有名字统一，各端实现差异极大，且 H5 端是空壳：
+ *
+ * | API | 微信小程序 | Taro H5 |
+ * | --- | --- | --- |
+ * | `chooseMessageFile` | 支持（仅聊天记录） | `permanentlyNotSupport` |
+ * | `saveFileToDisk` | 支持（仅 PC 微信） | `temporarilyNotSupport` |
+ * | `shareFileMessage` | 支持 | `temporarilyNotSupport` |
+ * | `getFileSystemManager` | 支持 | `temporarilyNotSupport` |
+ *
+ * 更糟的是空壳在**生产环境假装成功**——`taro-h5/dist/index.esm.js:193,233`
+ * 里两个 `NotSupport` helper 都是 `NODE_ENV === 'production'` 时
+ * `return handle.success({ errMsg: '不支持 API' })`，只有开发环境才走 fail。
+ * 也就是说直接调 Taro 统一 API，上线后点「导出」会弹成功、文件却没生成。
+ *
+ * 因此这里按 `getEnv()` 分派：H5 用浏览器原生 API，微信小程序用微信专有 API，
+ * 都不用那个会假成功的统一层。抖音小程序没有任何对应 API，不注册。
+ */
 import Taro from '@tarojs/taro';
 import type { FileCapability, ShareCapability } from '@moruteaven/mocha-core';
 
