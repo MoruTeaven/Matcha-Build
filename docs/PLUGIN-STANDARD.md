@@ -379,17 +379,27 @@ interface ClipboardCapability extends Capability {
 
 只写纯文本，不含读取（读取需用户手势/额外权限且隐私敏感，需要时另立能力）。五端实现映射与降级语义见 [core/CAPABILITIES.md §4](../core/CAPABILITIES.md)。
 
-### 10.4 其余能力占位（先定接口，不实现）
+### 10.4 file（已落地）
+
+```ts
+interface FileCapability extends Capability {
+  readonly id: 'file';
+  saveTextFile(options: { name: string; content: string; mime?: string }): Promise<boolean>;
+  openTextFile(options?: { accept?: string }): Promise<{ name: string; content: string } | null>;
+}
+```
+
+只处理文本文件（二进制要跨端处理编码与内存，差异过大，等有需求再加方法）。
+取消语义是正常返回而非抛错：另存取消 → `false`，打开取消 → `null`；
+Web 的 `true` 只代表下载已触发，不代表文件已落盘。小程序端不注册（沙箱无通用文件系统）。
+五端映射与降级语义见 [core/CAPABILITIES.md §5](../core/CAPABILITIES.md)。
+
+### 10.5 其余能力占位（先定接口，不实现）
 
 ```ts
 interface NotificationCapability extends Capability {
   readonly id: 'notification';
   show(title: string, options?: { body?: string }): Promise<void>;
-}
-
-interface FileCapability extends Capability {
-  readonly id: 'file';
-  pickTextFile(): Promise<{ name: string; content: string } | null>;
 }
 
 interface SystemInfoCapability extends Capability {

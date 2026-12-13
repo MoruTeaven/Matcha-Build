@@ -2,6 +2,7 @@ import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  type FileCapability,
   type PlatformAdapter,
   type StorageDriver,
 } from '@moruteaven/mocha-core';
@@ -22,6 +23,70 @@ const driver: StorageDriver = {
   },
   async keysRaw() {
     return Object.keys(window.localStorage);
+  },
+};
+
+/**
+ * 文件能力：浏览器原生下载 + 文件选择器，无额外依赖。
+ * 「另存为」的位置由浏览器接管，返回 true 只代表下载已触发（见 core 契约注释）。
+ */
+const file: FileCapability = {
+  id: 'file',
+  async saveTextFile({ name, content, mime = 'text/plain;charset=utf-8' }) {
+    const blob = new Blob([content], { type: mime });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = name;
+    link.rel = 'noopener';
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    // 立刻 revoke 会让部分浏览器下载中断，延迟释放
+    window.setTimeout(() => URL.revokeObjectURL(url), 7_000);
+    return true;
+  },
+  async openTextFile({ accept = 'text/*' } = {}) {
+    return new Promise((resolve, reject) => {
+      const input = document.createElement('input');
+      input.type = 'file';
+      input.accept = accept;
+      input.style.display = 'none';
+      document.body.appendChild(input);
+
+      const cleanup = () => {
+        input.onchange = null;
+        input.oncancel = null;
+        input.remove();
+      };
+
+      input.onchange = () => {
+        const picked = input.files?.[0];
+        if (!picked) {
+          cleanup();
+          resolve(null);
+          return;
+        }
+        picked
+          .text()
+          .then((text) => {
+            cleanup();
+            resolve({ name: picked.name, content: text });
+          })
+          .catch((error: unknown) => {
+            cleanup();
+            reject(error);
+          });
+      };
+      // Chrome 113+ 有 cancel 事件；其它浏览器取消时不会触发 change，只能等用户再选
+      input.oncancel = () => {
+        cleanup();
+        resolve(null);
+      };
+
+      input.click();
+    });
   },
 };
 
@@ -59,6 +124,7 @@ export const webAdapter: PlatformAdapter = {
       },
     },
     storage: createStorage(driver),
+    file,
   }),
   now: () => Date.now(),
 };

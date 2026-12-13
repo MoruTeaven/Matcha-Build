@@ -2,6 +2,7 @@ import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  type FileCapability,
   type PlatformAdapter,
   type StorageDriver,
 } from '@moruteaven/mocha-core';
@@ -17,13 +18,22 @@ interface UtoolsDbStorage {
 interface UtoolsApi {
   copyText?(text: string): boolean;
   openExternal?(url: string): void;
+  showSaveDialog?(options?: { title?: string; defaultPath?: string }): string | null;
+  showOpenDialog?(options?: { title?: string; properties?: string[] }): string[] | string | null;
   dbStorage?: UtoolsDbStorage;
+}
+
+/** preload.js 暴露的文件桥接；同步实现，由能力层 async 包一层 */
+interface HostFileBridge {
+  fileSupported?: boolean;
+  saveTextFile?(options: { name: string; content: string }): boolean;
+  openTextFile?(): { name: string; content: string } | null;
 }
 
 declare global {
   interface Window {
     utools?: UtoolsApi;
-    mochaHost?: { platform: string };
+    mochaHost?: { platform: string } & HostFileBridge;
   }
 }
 
@@ -46,6 +56,19 @@ const driver: StorageDriver = {
     return Object.keys(all);
   },
 };
+
+/** 宿主桥接存在时才注册 file；缺失则整块不注册，业务侧按取不到降级 */
+const hostFile: FileCapability | null = window.mochaHost?.fileSupported
+  ? {
+      id: 'file',
+      async saveTextFile(options) {
+        return window.mochaHost?.saveTextFile?.(options) === true;
+      },
+      async openTextFile() {
+        return window.mochaHost?.openTextFile?.() ?? null;
+      },
+    }
+  : null;
 
 export const utoolsAdapter: PlatformAdapter = {
   id: 'utools',
@@ -71,6 +94,7 @@ export const utoolsAdapter: PlatformAdapter = {
       },
     },
     storage: createStorage(driver),
+    ...(hostFile ? { file: hostFile } : {}),
   }),
   now: () => Date.now(),
 };

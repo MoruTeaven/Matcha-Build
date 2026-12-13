@@ -28,9 +28,10 @@ const { CAPABILITY_IDS, createCapabilityRegistry } = await import(pathToFileURL(
 const fakeStorage = { id: 'storage' };
 const fakeOpener = { id: 'opener' };
 const fakeClipboard = { id: 'clipboard' };
+const fakeFile = { id: 'file' };
 
 test('CAPABILITY_IDS 覆盖全部已定义能力', () => {
-  assert.deepEqual([...CAPABILITY_IDS], ['clipboard', 'opener', 'storage']);
+  assert.deepEqual([...CAPABILITY_IDS], ['clipboard', 'file', 'opener', 'storage']);
 });
 
 test('空注册：available 为空数组，get 返回 null 不抛', () => {
@@ -54,6 +55,7 @@ test('只注册部分能力：available 与实际一致，未注册的取 null',
 test('全部注册：available 与 CAPABILITY_IDS 顺序一致', () => {
   const registry = createCapabilityRegistry({
     clipboard: fakeClipboard,
+    file: fakeFile,
     opener: fakeOpener,
     storage: fakeStorage,
   });

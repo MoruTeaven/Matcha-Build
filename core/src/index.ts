@@ -14,6 +14,12 @@ export type {
 export { CAPABILITY_IDS, createCapabilityRegistry } from './platform/capability';
 export type { ClipboardCapability } from './platform/clipboard';
 export type {
+  FileCapability,
+  OpenedTextFile,
+  OpenTextFileOptions,
+  SaveTextFileOptions,
+} from './platform/file';
+export type {
   ExternalLinkProtocol,
   OpenerCapability,
 } from './platform/opener';

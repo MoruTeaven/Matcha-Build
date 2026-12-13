@@ -1,9 +1,12 @@
 import { load, type Store } from '@tauri-apps/plugin-store';
 import { openUrl } from '@tauri-apps/plugin-opener';
+import { open, save } from '@tauri-apps/plugin-dialog';
+import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  type FileCapability,
   type PlatformAdapter,
   type StorageDriver,
 } from '@moruteaven/mocha-core';
@@ -48,6 +51,48 @@ const driver: StorageDriver = {
   },
 };
 
+/** Web 式 MIME accept 在桌面端没有对应概念，只有显式扩展名（.txt,.md）才转成过滤器 */
+function acceptToExtensions(accept?: string): string[] | undefined {
+  if (!accept || accept.includes('/')) return undefined;
+  const list = accept
+    .split(',')
+    .map((item) => item.trim().replace(/^\./, ''))
+    .filter(Boolean);
+  return list.length > 0 ? list : undefined;
+}
+
+const TEXT_EXTENSIONS = ['txt', 'md', 'json', 'log', 'csv', 'yml', 'yaml'];
+
+/** 文件能力：dialog 选路径 + fs 读写（权限见 src-tauri/capabilities/default.json） */
+const file: FileCapability = {
+  id: 'file',
+  async saveTextFile({ name, content }) {
+    const target = await save({
+      title: '另存为',
+      defaultPath: name,
+      filters: [{ name: '文本文件', extensions: TEXT_EXTENSIONS }],
+    });
+    if (!target) return false;
+    await writeTextFile(target, content);
+    return true;
+  },
+  async openTextFile({ accept } = {}) {
+    const picked = await open({
+      title: '打开文件',
+      multiple: false,
+      directory: false,
+      filters: [
+        { name: acceptToExtensions(accept) ? '文件' : '文本文件', extensions: acceptToExtensions(accept) ?? TEXT_EXTENSIONS },
+      ],
+    });
+    if (!picked) return null;
+    const target = typeof picked === 'string' ? picked : picked[0];
+    if (!target) return null;
+    const content = await readTextFile(target);
+    return { name: target.split(/[\\/]/).pop() ?? target, content };
+  },
+};
+
 export const tauriAdapter: PlatformAdapter = {
   id: 'tauri',
   label: 'Tauri',
@@ -70,6 +115,7 @@ export const tauriAdapter: PlatformAdapter = {
       },
     },
     storage: createStorage(driver),
+    file,
   }),
   now: () => Date.now(),
 };

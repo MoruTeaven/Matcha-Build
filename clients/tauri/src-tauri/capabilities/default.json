@@ -1,7 +1,32 @@
 {
   "$schema": "../gen/schemas/desktop-schema.json",
   "identifier": "default",
-  "description": "mocha 桌面端默认权限：允许 KV 存储插件读写应用数据目录下的 store 文件",
+  "description": "mocha 桌面端默认权限：KV 存储、外部链接，以及与「另存 / 打开文件」配套的对话框与文本读写",
   "windows": ["main"],
-  "permissions": ["store:default", "opener:default"]
+  "permissions": [
+    "store:default",
+    "opener:default",
+    "dialog:default",
+    "fs:default",
+    {
+      "identifier": "fs:allow-read-text-file",
+      "allow": [
+        { "path": "$HOME/**" },
+        { "path": "$DESKTOP/**" },
+        { "path": "$DOCUMENT/**" },
+        { "path": "$DOWNLOAD/**" },
+        { "path": "$TEMP/**" }
+      ]
+    },
+    {
+      "identifier": "fs:allow-write-text-file",
+      "allow": [
+        { "path": "$HOME/**" },
+        { "path": "$DESKTOP/**" },
+        { "path": "$DOCUMENT/**" },
+        { "path": "$DOWNLOAD/**" },
+        { "path": "$TEMP/**" }
+      ]
+    }
+  ]
 }

@@ -27,7 +27,7 @@ await clipboard?.copyText(url);
 4. **探针不许虚报**：`available` 必须与实际可返回的能力一致。
 5. **存储必须 namespace**：不同功能模块的 key 不得裸奔撞车。
 
-**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'opener', 'storage']`），
+**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'file', 'opener', 'storage']`），
 是 `CapabilityId` 类型的唯一真相源；agent 可直接 `import { CAPABILITY_IDS }` 遍历，
 或读 `adapter.capabilities.available` 拿当前端的实际清单。
 
@@ -40,9 +40,11 @@ await clipboard?.copyText(url);
 | `opener` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/opener.ts](src/platform/opener.ts) |
 | `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
 | `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
-| `file` | 接口已定 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
-| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
-| `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.4 |
+| `file` | 已实现 | ✅ | H5 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
+| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.5 |
+| `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.5 |
+
+> `file` 在 Taro 一栏写 `H5`：仅 H5 构建注册，微信 / 抖音小程序沙箱没有通用文件系统，按纪律**不注册**而非塞受限实现。
 
 ## 二、`opener` —— 打开外部链接（已实现）
 
@@ -86,27 +88,35 @@ await clipboard?.copyText(url);
 
 **降级语义**：取不到 `clipboard` 时把文本展示给用户手动选中复制，或隐藏"复制"按钮。
 
-## 五、`file` / `notification` / `systemInfo`
+## 五、`file` —— 另存 / 打开文本文件（已实现）
+
+**契约**：`saveTextFile({ name, content, mime? }): Promise<boolean>`、`openTextFile({ accept? }): Promise<{ name, content } | null>`。
+
+只处理文本；取消语义是正常返回（另存 `false` / 打开 `null`），不抛错，业务侧无需靠 try/catch 区分取消与失败。
+
+| 端 | 另存 | 打开 | 要点 |
+| --- | --- | --- | --- |
+| Web | `Blob` + `<a download>` | `<input type="file">` + `file.text()` | 位置由浏览器接管，`true` 只代表下载已触发、不代表已落盘 |
+| Taro | 仅 H5 同 Web | 仅 H5 同 Web | 小程序无通用文件系统，`isH5` 为假时整块不注册 |
+| Tauri | `plugin-dialog` 的 `save` + `plugin-fs` 的 `writeTextFile` | `open` + `readTextFile` | 需前端插件 + Cargo 依赖 + `lib.rs` 注册 + `capabilities` 放行 |
+| uTools | preload 桥接：`utools.showSaveDialog` + `fs.writeFileSync` | `showOpenDialog` + `readFileSync` | 宿主缺对话框 API 或无 Node 时 `fileSupported` 为假 → 不注册 |
+| ZTools | 同 uTools（`ztools.showSaveDialog`） | 同 uTools | 全局对象不同，不共用实现 |
+
+**降级语义**：取不到 `file` 时隐藏「导出 / 导入」入口，或退化为把文本展示给用户自行复制。
+
+**Tauri 权限**：`clients/tauri/src-tauri/capabilities/default.json` 已放行 `$HOME / $DESKTOP / $DOCUMENT / $DOWNLOAD / $TEMP`；
+存到其它盘符（如 `D:`、`F:`）需在该文件里为 `fs:allow-read-text-file` / `fs:allow-write-text-file` 补 scope。
+
+## 六、`notification` / `systemInfo`（占位）
 
 | 能力 id | 状态 | 草案接口 | 备注 |
 | --- | --- | --- | --- |
-| `file` | 接口已定，未注册 | `pickTextFile(): Promise<{ name; content } \| null>` | 「另存文件」「打开文件」对应槽位；五端差异大（见下） |
 | `notification` | 占位 | `show(title, options?): Promise<void>` | Web Notifications API、小程序订阅消息、宿主系统通知 |
 | `systemInfo` | 占位 | `getHostVersion(): Promise<string \| null>` | 宿主版本探测，纯浏览器端返回 null |
 
-**`file` 的落地方案（下一轮）**：
-
-| 端 | 另存文件 | 打开文件 | 前置条件 |
-| --- | --- | --- | --- |
-| Web | `Blob` + `<a download>` | `<input type="file">` + `FileReader` | 无 |
-| Taro | H5 同 Web；weapp / tt 不注册 | H5 同 Web；小程序用 `chooseMessageFile` | 小程序沙箱无文件系统 |
-| Tauri | `plugin-dialog` 的 `save` + `plugin-fs` 的 `writeTextFile` | `plugin-dialog` 的 `open` + `plugin-fs` 的 `readTextFile` | 需加两个插件 + Rust 注册 + permissions |
-| uTools | `utools.showSaveDialog` + preload 暴露的 `fs.writeFileSync` | `utools.showOpenDialog` + `fs.readFileSync` | 需扩 preload.js 桥接 |
-| ZTools | 同 uTools（`ztools.showSaveDialog`） | 同 uTools（`ztools.showOpenDialog`） | 需扩 preload.js 桥接 |
-
 > 占位接口允许按实际需要调整；一旦有端实现并发布即冻结为稳定契约。
 
-## 六、新增一个能力（流程摘要）
+## 七、新增一个能力（流程摘要）
 
 1. 在 `core/src/platform/` 定义接口 + 工厂函数，从 `core/src/index.ts` 导出。
 2. 在 `CAPABILITY_IDS` 与 `CapabilityMap` 各加一行（两处必须同步）。
