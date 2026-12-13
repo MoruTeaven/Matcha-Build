@@ -244,7 +244,7 @@ manifest: {
 
 > 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 matcha-build core（构建期**格式**层）混淆。
 > 下面的清单是目标形态；**已落地的 id 以 `core/src/platform/capability.ts` 的 `CAPABILITY_IDS` 为准**
-> （现为 `clipboard` / `opener` / `storage`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
+> （现为 `clipboard` / `file` / `opener` / `share` / `storage`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
 
 ```ts
 // 应用 core/src/platform/capability.ts
@@ -252,6 +252,7 @@ export type CapabilityId =
   | 'opener'
   | 'storage'
   | 'clipboard'
+  | 'share'
   | 'notification'
   | 'file'
   | 'systemInfo';
@@ -384,17 +385,35 @@ interface ClipboardCapability extends Capability {
 ```ts
 interface FileCapability extends Capability {
   readonly id: 'file';
-  saveTextFile(options: { name: string; content: string; mime?: string }): Promise<boolean>;
+  saveTextFile?(options: { name: string; content: string; mime?: string }): Promise<boolean>;
   openTextFile(options?: { accept?: string }): Promise<{ name: string; content: string } | null>;
 }
 ```
 
 只处理文本文件（二进制要跨端处理编码与内存，差异过大，等有需求再加方法）。
 取消语义是正常返回而非抛错：另存取消 → `false`，打开取消 → `null`；
-Web 的 `true` 只代表下载已触发，不代表文件已落盘。小程序端不注册（沙箱无通用文件系统）。
-五端映射与降级语义见 [core/CAPABILITIES.md §5](../core/CAPABILITIES.md)。
+Web 的 `true` 只代表下载已触发，不代表文件已落盘。
+微信小程序可打开文件（`chooseMessageFile` 从聊天记录选，平台没有访问手机文件管理器的 API），
+抖音小程序无对应 API 故不注册。逐端映射与降级语义见 [core/CAPABILITIES.md §5](../core/CAPABILITIES.md)。
 
-### 10.5 其余能力占位（先定接口，不实现）
+`saveTextFile` 是**可选方法**：手机端小程序能打开文件（从聊天记录选）却没有「选保存位置」的能力
+（`saveFileToDisk` 仅 PC 微信支持），这类端不提供该方法，调用前必须判断是否存在。
+
+### 10.5 share（已落地）
+
+```ts
+interface ShareCapability extends Capability {
+  readonly id: 'share';
+  shareTextFile(options: { name: string; content: string; mime?: string }): Promise<boolean>;
+}
+```
+
+把文本文件交给系统分享面板（微信小程序：转发到聊天；手机浏览器：系统分享面板），
+用户取消返回 `false`。与 `file.saveTextFile` 的分工是刻意的：另存是**存储**动作，
+转发是**分享**动作、不保证落盘；不支持分享的端不注册，也不允许偷偷退化成下载。
+映射见 [core/CAPABILITIES.md §6](../core/CAPABILITIES.md)。
+
+### 10.6 其余能力占位（先定接口，不实现）
 
 ```ts
 interface NotificationCapability extends Capability {
@@ -478,7 +497,7 @@ interface SystemInfoCapability extends Capability {
 按建议顺序，均为**后续任务**，本 RFC 不包含实现：
 
 1. 修复清单版本写入（§7.1，已登记 `t-mx7nbt9p-qbwg4v`）。
-2. ~~在 `core` 落地 `CapabilityRegistry` 与 `storage` / `clipboard` 能力接口，保留旧字段兼容一版~~：已完成——`opener` / `storage` / `clipboard` 三能力五端齐全，盘点见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
+2. ~~在 `core` 落地 `CapabilityRegistry` 与 `storage` / `clipboard` 能力接口，保留旧字段兼容一版~~：已完成——`opener` / `storage` / `clipboard` 三能力五端齐全；后续 `file`（含微信小程序从聊天记录选文件、PC 微信 `saveFileToDisk`）与 `share`（转发到聊天 / 系统分享）也已落地，盘点见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
 3. 六端（web / uTools / ZTools / Taro / Tauri / Electron）按 §10.1 实现 storage，Tauri 补 Rust 插件注册与 permissions。
 4. 内核按 `manifest.kind` 提供宿主类插件的标准 build 函数，消除 §5.1 的重复三步。
 5. 新增 Electron 构建插件（宿主包装型，参照 uTools 模板），打通 IPC + preload 的能力桥。

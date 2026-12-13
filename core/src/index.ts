@@ -19,6 +19,7 @@ export type {
   OpenTextFileOptions,
   SaveTextFileOptions,
 } from './platform/file';
+export type { ShareCapability, ShareTextFileOptions } from './platform/share';
 export type {
   ExternalLinkProtocol,
   OpenerCapability,

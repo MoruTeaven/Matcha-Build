@@ -36,8 +36,21 @@ export interface OpenTextFileOptions {
 
 export interface FileCapability {
   readonly id: 'file';
-  /** 另存文件；用户取消返回 false */
-  saveTextFile(options: SaveTextFileOptions): Promise<boolean>;
-  /** 打开文件；用户取消返回 null */
+  /**
+   * 另存文件；用户取消返回 false。
+   *
+   * **可选方法**：有的端能打开文件却没有「让用户选保存位置」的能力
+   * （手机端小程序没有文件管理器入口，`saveFileToDisk` 仅 PC 微信支持），
+   * 这类端不提供本方法——调用前必须判断 `file.saveTextFile` 是否存在。
+   * 「转发给好友」不是另存，见 `share` 能力。
+   */
+  saveTextFile?(options: SaveTextFileOptions): Promise<boolean>;
+  /**
+   * 打开文件；用户取消返回 null。
+   *
+   * 各端来源不同：Web 是文件选择器、桌面是系统对话框、微信小程序是
+   * 「从聊天记录选择」（`chooseMessageFile`）——小程序无法访问手机文件管理器，
+   * 这是平台限制而非实现取舍。
+   */
   openTextFile(options?: OpenTextFileOptions): Promise<OpenedTextFile | null>;
 }

@@ -4,6 +4,7 @@ import {
   createStorage,
   type FileCapability,
   type PlatformAdapter,
+  type ShareCapability,
   type StorageDriver,
 } from '@moruteaven/mocha-core';
 
@@ -90,6 +91,29 @@ const file: FileCapability = {
   },
 };
 
+/**
+ * 分享能力：走系统分享面板（Web Share API Level 2，能分享文件）。
+ * 只有安全上下文 + 浏览器支持文件分享时才真正可用；不支持就抛错，
+ * 不偷偷退化成下载——否则用户点「分享」会莫名其妙得到个下载文件。
+ */
+const share: ShareCapability = {
+  id: 'share',
+  async shareTextFile({ name, content, mime = 'text/plain;charset=utf-8' }) {
+    const payload = new File([content], name, { type: mime });
+    if (!navigator.share || !navigator.canShare?.({ files: [payload] })) {
+      throw new Error('当前浏览器不支持分享文件');
+    }
+    try {
+      await navigator.share({ files: [payload], title: name });
+      return true;
+    } catch (error: unknown) {
+      // 用户点了取消：正常返回 false，不算失败
+      if (error instanceof DOMException && error.name === 'AbortError') return false;
+      throw error;
+    }
+  },
+};
+
 export const webAdapter: PlatformAdapter = {
   id: 'web',
   label: 'Web',
@@ -125,6 +149,7 @@ export const webAdapter: PlatformAdapter = {
     },
     storage: createStorage(driver),
     file,
+    share,
   }),
   now: () => Date.now(),
 };

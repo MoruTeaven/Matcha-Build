@@ -27,24 +27,26 @@ await clipboard?.copyText(url);
 4. **探针不许虚报**：`available` 必须与实际可返回的能力一致。
 5. **存储必须 namespace**：不同功能模块的 key 不得裸奔撞车。
 
-**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'file', 'opener', 'storage']`），
+**枚举能力不要靠猜**：`CAPABILITY_IDS` 从 core 导出（`['clipboard', 'file', 'opener', 'share', 'storage']`），
 是 `CapabilityId` 类型的唯一真相源；agent 可直接 `import { CAPABILITY_IDS }` 遍历，
 或读 `adapter.capabilities.available` 拿当前端的实际清单。
 
 ## 一、能力总表
 
-状态图例：**已实现** = 契约 + 五端注册齐全，core 可直接调用；**接口已定** = 契约写进标准、尚无端注册；**占位** = 仅接口草案，未冻结。
+状态图例：**已实现** = 契约冻结 + 目标端注册齐全（哪些端是目标端见下表）；**接口已定** = 契约写进标准、尚无端注册；**占位** = 仅接口草案，未冻结。
 
 | 能力 id | 状态 | Web | Taro | Tauri | uTools | ZTools | 契约文件 |
 | --- | --- | --- | --- | --- | --- | --- | --- |
 | `opener` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/opener.ts](src/platform/opener.ts) |
 | `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
 | `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
-| `file` | 已实现 | ✅ | H5 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
+| `file` | 已实现 | ✅ | H5·微信 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
+| `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
 | `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.5 |
 | `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.5 |
 
-> `file` 在 Taro 一栏写 `H5`：仅 H5 构建注册，微信 / 抖音小程序沙箱没有通用文件系统，按纪律**不注册**而非塞受限实现。
+> Taro 一栏写 `H5·微信` 表示只有这两种运行环境注册；抖音小程序（tt）没有任何对应 API，按纪律**不注册**而非塞受限实现。
+> `share` 在桌面三端不注册：桌面系统没有通用的「转发给好友」入口，转发语义不成立（另存请用 `file.saveTextFile`）。
 
 ## 二、`opener` —— 打开外部链接（已实现）
 
@@ -94,20 +96,43 @@ await clipboard?.copyText(url);
 
 只处理文本；取消语义是正常返回（另存 `false` / 打开 `null`），不抛错，业务侧无需靠 try/catch 区分取消与失败。
 
+**`saveTextFile` 是可选方法**：有的端能打开文件却没有「让用户选保存位置」的能力，这类端整个方法都不提供，调用前必须判断 `file.saveTextFile` 是否存在。
+
 | 端 | 另存 | 打开 | 要点 |
 | --- | --- | --- | --- |
 | Web | `Blob` + `<a download>` | `<input type="file">` + `file.text()` | 位置由浏览器接管，`true` 只代表下载已触发、不代表已落盘 |
-| Taro | 仅 H5 同 Web | 仅 H5 同 Web | 小程序无通用文件系统，`isH5` 为假时整块不注册 |
+| Taro H5 | 同 Web | 同 Web | 与微信小程序共用同一个 adapter，按 `getEnv()` 分派 |
+| 微信小程序 | `saveFileToDisk`（**仅 PC 微信**） | `chooseMessageFile` + `FileSystemManager.readFileSync` | 手机端不提供另存：`saveFileToDisk` 在手机上必失败，故不注册该方法 |
 | Tauri | `plugin-dialog` 的 `save` + `plugin-fs` 的 `writeTextFile` | `open` + `readTextFile` | 需前端插件 + Cargo 依赖 + `lib.rs` 注册 + `capabilities` 放行 |
 | uTools | preload 桥接：`utools.showSaveDialog` + `fs.writeFileSync` | `showOpenDialog` + `readFileSync` | 宿主缺对话框 API 或无 Node 时 `fileSupported` 为假 → 不注册 |
 | ZTools | 同 uTools（`ztools.showSaveDialog`） | 同 uTools | 全局对象不同，不共用实现 |
+| 抖音小程序 | 不注册 | 不注册 | 无 `chooseMessageFile` / `saveFileToDisk`，按纪律不注册 |
 
-**降级语义**：取不到 `file` 时隐藏「导出 / 导入」入口，或退化为把文本展示给用户自行复制。
+**小程序的两个平台事实**（决定了为什么这里只能做到这些）：
+
+1. `chooseMessageFile` 只**能从聊天记录里选文件**，小程序没有访问手机文件管理器的 API，所以「从手机打开文件」这条路径平台根本不存在。
+2. `saveFileToDisk` 官方标注**仅在 PC 端支持**，手机上调用必然失败，所以手机端不提供另存；手机端想让用户拿到文件，走 `share`（转发到聊天）或 `openDocument` 预览后由用户自行保存。
+
+**降级语义**：取不到 `file` 时隐藏「导出 / 导入」入口，或退化为把文本展示给用户自行复制；不要因为缺 `saveTextFile` 就整个能力当成不可用（小程序手机端仍能打开文件）。
 
 **Tauri 权限**：`clients/tauri/src-tauri/capabilities/default.json` 已放行 `$HOME / $DESKTOP / $DOCUMENT / $DOWNLOAD / $TEMP`；
 存到其它盘符（如 `D:`、`F:`）需在该文件里为 `fs:allow-read-text-file` / `fs:allow-write-text-file` 补 scope。
 
-## 六、`notification` / `systemInfo`（占位）
+## 六、`share` —— 转发文本文件（已实现）
+
+**契约**：`shareTextFile({ name, content, mime? }): Promise<boolean>`，转发给其它人 / 应用；用户取消返回 `false`，平台不支持或真实失败才抛错。
+
+与 `file.saveTextFile` 的分工是刻意的：**另存是存储动作**（落到用户选的位置），**转发是分享动作**（交给系统面板，不保证落盘）。混成一个方法会让调用方无法表达意图。
+
+| 端 | 底层实现 | 要点 |
+| --- | --- | --- |
+| Web / Taro H5 | `navigator.share({ files })` | 需安全上下文 + 浏览器支持文件分享（`navigator.canShare`）；不支持时**抛错而不是退化成下载** |
+| 微信小程序 | `shareFileMessage({ filePath, fileName })` | 先把内容写到 `USER_DATA_PATH` 下的临时文件再转发；手机与 PC 微信都可用 |
+| Tauri / uTools / ZTools / 抖音小程序 | 不注册 | 桌面系统没有通用「转发给好友」入口；抖音无 `shareFileMessage` |
+
+**降级语义**：取不到 `share` 时直接不渲染转发按钮。不要退化成下载——那是 `file.saveTextFile` 的职责，偷偷替换会让用户以为转发了、实际只拿到个文件。
+
+## 七、`notification` / `systemInfo`（占位）
 
 | 能力 id | 状态 | 草案接口 | 备注 |
 | --- | --- | --- | --- |
@@ -116,7 +141,7 @@ await clipboard?.copyText(url);
 
 > 占位接口允许按实际需要调整；一旦有端实现并发布即冻结为稳定契约。
 
-## 七、新增一个能力（流程摘要）
+## 八、新增一个能力（流程摘要）
 
 1. 在 `core/src/platform/` 定义接口 + 工厂函数，从 `core/src/index.ts` 导出。
 2. 在 `CAPABILITY_IDS` 与 `CapabilityMap` 各加一行（两处必须同步）。
