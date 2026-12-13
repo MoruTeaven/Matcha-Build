@@ -1,3 +1,9 @@
+/**
+ * @moruteaven/mocha-core 公开出口。
+ *
+ * 端能力（opener / storage / clipboard / file / …）的实现状态盘点：
+ * 见同目录 CAPABILITIES.md（随代码分发，agent 与开发者开工前先读）。
+ */
 export { App } from './ui/App';
 export type { PlatformAdapter } from './platform/adapter';
 export type {

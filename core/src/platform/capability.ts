@@ -3,6 +3,8 @@
  *
  * core 业务只认契约，不认平台：通过 adapter.capabilities.get('storage') 取能力，
  * 取不到返回 null，由业务侧降级。禁止在业务里 if (平台 === ...) 判断。
+ *
+ * 各能力的实现状态盘点见 ../../CAPABILITIES.md（随代码分发的唯一清单）。
  */
 import type { OpenerCapability } from './opener';
 import type { StorageCapability } from './storage';

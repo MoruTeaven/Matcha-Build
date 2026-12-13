@@ -329,6 +329,8 @@ interface StorageCapability extends Capability {
 
 ## 十、内置能力接口定义
 
+> **实现状态盘点（哪个端已注册、底层用什么 API）以 [core/CAPABILITIES.md](../core/CAPABILITIES.md) 为准**——那份清单随代码分发，agent 与开发者开工前先读它；本文只定契约与体系。
+
 ### 10.1 storage（本轮优先落地的能力）
 
 统一签名见 §9.4。实现映射：
