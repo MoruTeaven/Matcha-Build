@@ -2,9 +2,12 @@ import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  createSystemInfo,
+  normalizeSystemName,
   type FileCapability,
   type PlatformAdapter,
   type StorageDriver,
+  type SystemInfo,
 } from '@moruteaven/mocha-core';
 
 interface UtoolsDbStorage {
@@ -33,7 +36,7 @@ interface HostFileBridge {
 declare global {
   interface Window {
     utools?: UtoolsApi;
-    mochaHost?: { platform: string } & HostFileBridge;
+    mochaHost?: { platform: string; osName?: string; osVersion?: string } & HostFileBridge;
   }
 }
 
@@ -70,6 +73,17 @@ const hostFile: FileCapability | null = window.mochaHost?.fileSupported
     }
   : null;
 
+/**
+ * 宿主桥接给出系统名时才注册 systemInfo：preload 里的 process.platform 是
+ * win32 / darwin / linux，归一化交给 core，不认的值就当没拿到（不虚报）。
+ */
+const hostSystem = window.mochaHost?.osName
+  ? normalizeSystemName(window.mochaHost.osName)
+  : null;
+const hostSystemInfo: SystemInfo | null = hostSystem
+  ? { system: hostSystem, version: window.mochaHost?.osVersion ?? '' }
+  : null;
+
 export const utoolsAdapter: PlatformAdapter = {
   id: 'utools',
   label: 'uTools',
@@ -95,6 +109,7 @@ export const utoolsAdapter: PlatformAdapter = {
     },
     storage: createStorage(driver),
     ...(hostFile ? { file: hostFile } : {}),
+    ...(hostSystemInfo ? { systemInfo: createSystemInfo(() => hostSystemInfo) } : {}),
   }),
   now: () => Date.now(),
 };

@@ -44,8 +44,8 @@ await clipboard?.copyText(url);
 | `image` | 已实现 | ✅ | H5·微信·抖音 | ✅ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
 | `video` | 已实现 | ✅ | H5·微信 | ✅ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
 | `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
-| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
-| `systemInfo` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.7 |
+| `systemInfo` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/system-info.ts](src/platform/system-info.ts) |
+| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.8 |
 
 > Taro 一栏写 `H5·微信` 表示只有这两种运行环境注册；抖音小程序（tt）没有任何对应 API，按纪律**不注册**而非塞受限实现。
 > `share` 在桌面三端不注册：桌面系统没有通用的「转发给好友」入口，转发语义不成立（另存请用 `file.saveTextFile`）。
@@ -193,16 +193,37 @@ pickVideo(options?): Promise<PickedMedia[] | null>
 
 **降级语义**：取不到 `share` 时直接不渲染转发按钮。不要退化成下载——那是 `file.saveTextFile` 的职责，偷偷替换会让用户以为转发了、实际只拿到个文件。
 
-## 八、`notification` / `systemInfo`（占位）
+## 八、`systemInfo` —— 系统与版本（已实现）
+
+**契约**：`getSystemInfo(): Promise<{ system, version } | null>`——**只有两个变量**，刻意不返回 `"Android 11"` 这种拼串：
+各端本来就是各写各的格式（`"Android 11"` / `"iOS 16.0"` / `"Windows 10.0.22631"`），合到一起业务侧还得再拆一遍，拆错就是脏数据。
+
+| 端 | 底层实现 | system | version | 要点 |
+| --- | --- | --- | --- | --- |
+| Web / Taro H5 / 鸿蒙 ArkWeb | `navigator.userAgentData` 高熵 `platform` + `platformVersion`，UA 兜底 | ✅ | ⚠️ | Chrome 110+ 把 UA 里的 Android 一律冻结成 `10`，只有 Client Hints 是真的；Safari / WKWebView 的 macOS UA 永远是 `10_15_7` |
+| 微信小程序 | `getDeviceInfo()` 的 `system` / `platform` | ✅ | ✅ | 拼串交 core 的 `parseSystemString` 拆；`getSystemInfoSync()` 已在小程序侧废弃，只作旧基础库兜底 |
+| 抖音小程序 | `getDeviceInfo()` | ✅ | ✅ | 与微信同构，字段名一致 |
+| Tauri | `@tauri-apps/plugin-os` 的 `type()` + `version()` | ✅ | ✅ | 同步 API（启动时注入窗口）；需 Cargo 依赖 + `lib.rs` 注册 + `os:default` 权限 |
+| uTools | preload 桥接 `process.platform` + `process.getSystemVersion()` | ✅ | ✅ | 桥接只给原始值（`win32` / `darwin` / `linux`），归一化在 core；宿主不给 `process` 就不注册 |
+| ZTools | 同 uTools | ✅ | ✅ | 全局对象不同，不共用实现 |
+
+**语义约定**（三条，写进契约注释）：
+
+1. `version` 原样保留宿主格式，不做「友好化」——Windows 内核 `10.0.22631` 才是 11，但把内核版本映射成市场名要维护一张随时过期的表，宁可不做。
+2. 宿主给不出可信版本时 `version` 是空字符串，**不编一个看起来像真的数字**（例如鸿蒙 UA 只有大版本、Linux 的 Client Hints 版本为空）。
+3. 本端完全无法判定时返回 `null`，由业务侧降级；能力内部已 try/catch，**绝不抛异常**。
+
+**降级语义**：取不到 `systemInfo` 或拿到 `null` 时，界面只显示平台名（`__PLATFORM__`），不要显示「未知系统 Windows 0」这类捏造值。
+
+## 九、`notification`（占位）
 
 | 能力 id | 状态 | 草案接口 | 备注 |
 | --- | --- | --- | --- |
 | `notification` | 占位 | `show(title, options?): Promise<void>` | Web Notifications API、小程序订阅消息、宿主系统通知 |
-| `systemInfo` | 占位 | `getHostVersion(): Promise<string \| null>` | 宿主版本探测，纯浏览器端返回 null |
 
 > 占位接口允许按实际需要调整；一旦有端实现并发布即冻结为稳定契约。
 
-## 九、新增一个能力（流程摘要）
+## 十、新增一个能力（流程摘要）
 
 1. 在 `core/src/platform/` 定义接口 + 工厂函数，从 `core/src/index.ts` 导出。
 2. 在 `CAPABILITY_IDS` 与 `CapabilityMap` 各加一行（两处必须同步）。

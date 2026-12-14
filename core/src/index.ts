@@ -34,6 +34,20 @@ export {
 } from './platform/opener';
 export type { StorageCapability, StorageDriver } from './platform/storage';
 export { createStorage } from './platform/storage';
+export type {
+  BrowserSystemSource,
+  SystemInfo,
+  SystemInfoCapability,
+  SystemInfoReader,
+  SystemName,
+} from './platform/system-info';
+export {
+  createSystemInfo,
+  detectBrowserSystemInfo,
+  normalizeSystemName,
+  parseSystemString,
+  parseUserAgent,
+} from './platform/system-info';
 export { buildGreeting } from './domain/greeting';
 export {
   Stack,

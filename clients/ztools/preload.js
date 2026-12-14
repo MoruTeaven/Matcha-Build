@@ -6,6 +6,17 @@
 
   var host = { platform: 'ztools' };
 
+  // 系统信息桥接：与 uTools 同构（Electron 的 process 在 preload 里可见），
+  // 但不共用实现——两边全局对象不同，各自只暴露原始值。
+  try {
+    if (typeof process !== 'undefined' && typeof process.getSystemVersion === 'function') {
+      host.osName = process.platform;
+      host.osVersion = process.getSystemVersion();
+    }
+  } catch (error) {
+    // 宿主不给 process：不暴露该字段，adapter 侧据此不注册 systemInfo
+  }
+
   // 文件能力桥接：Node fs 与宿主对话框都可用时才暴露。
   // 任一缺失就保持不暴露，adapter 侧据此不注册 file 能力（不虚报、不塞空实现）。
   try {

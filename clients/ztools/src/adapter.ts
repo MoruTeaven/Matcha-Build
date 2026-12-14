@@ -2,9 +2,12 @@ import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  createSystemInfo,
+  normalizeSystemName,
   type FileCapability,
   type PlatformAdapter,
   type StorageDriver,
+  type SystemInfo,
 } from '@moruteaven/mocha-core';
 
 interface ZtoolsDbStorage {
@@ -33,7 +36,7 @@ interface HostFileBridge {
 declare global {
   interface Window {
     ztools?: ZtoolsApi;
-    mochaHost?: { platform: string } & HostFileBridge;
+    mochaHost?: { platform: string; osName?: string; osVersion?: string } & HostFileBridge;
   }
 }
 
@@ -70,6 +73,14 @@ const hostFile: FileCapability | null = window.mochaHost?.fileSupported
     }
   : null;
 
+/** 与 uTools 同构，但不共用实现：宿主全局对象不同，桥接字段各自读 */
+const hostSystem = window.mochaHost?.osName
+  ? normalizeSystemName(window.mochaHost.osName)
+  : null;
+const hostSystemInfo: SystemInfo | null = hostSystem
+  ? { system: hostSystem, version: window.mochaHost?.osVersion ?? '' }
+  : null;
+
 export const ztoolsAdapter: PlatformAdapter = {
   id: 'ztools',
   label: 'ZTools',
@@ -102,6 +113,7 @@ export const ztoolsAdapter: PlatformAdapter = {
     },
     storage: createStorage(driver),
     ...(hostFile ? { file: hostFile } : {}),
+    ...(hostSystemInfo ? { systemInfo: createSystemInfo(() => hostSystemInfo) } : {}),
   }),
   now: () => Date.now(),
 };

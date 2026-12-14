@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { buildGreeting } from '../domain/greeting';
 import type { PlatformAdapter } from '../platform/adapter';
+import type { SystemInfo } from '../platform/system-info';
 import { Stack, Text, Button, Box } from './primitives';
 
 /**
@@ -12,10 +13,17 @@ export function App({ adapter }: { adapter: PlatformAdapter }) {
   const [stored, setStored] = useState<string>('—');
   const [storageReady, setStorageReady] = useState(false);
   const [linkOpened, setLinkOpened] = useState(false);
+  const [systemInfo, setSystemInfo] = useState<SystemInfo | null>(null);
 
   // 能力探针：取不到 storage 时禁用演示区，业务侧降级
   const storage = adapter.capabilities.get('storage');
   const opener = adapter.capabilities.get('opener');
+  const systemInfoCapability = adapter.capabilities.get('systemInfo');
+  useEffect(() => {
+    if (!systemInfoCapability) return;
+    void systemInfoCapability.getSystemInfo().then(setSystemInfo);
+  }, [systemInfoCapability]);
+
   useEffect(() => {
     setStorageReady(storage != null);
     if (storage) {
@@ -83,6 +91,17 @@ export function App({ adapter }: { adapter: PlatformAdapter }) {
         {linkOpened ? (
           <Text size="caption" color="#16a34a">已交给系统默认浏览器打开。</Text>
         ) : null}
+      </Box>
+
+      <Box style={{ border: '1px solid #d1d5db', padding: 16 }}>
+        <Text size="caption" color="#6b7280">系统信息演示（系统与版本是两个变量）</Text>
+        {systemInfo ? (
+          <Text>
+            系统：{systemInfo.system}　版本：{systemInfo.version || '未知'}
+          </Text>
+        ) : (
+          <Text size="caption" color="#9ca3af">当前端拿不到系统信息，演示已隐藏。</Text>
+        )}
       </Box>
 
       <Text size="caption" color="#6b7280">

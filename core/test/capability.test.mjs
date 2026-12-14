@@ -30,6 +30,7 @@ const fakeOpener = { id: 'opener' };
 const fakeClipboard = { id: 'clipboard' };
 const fakeFile = { id: 'file' };
 const fakeShare = { id: 'share' };
+const fakeSystemInfo = { id: 'systemInfo' };
 const fakeImage = { id: 'image' };
 const fakeVideo = { id: 'video' };
 
@@ -41,6 +42,7 @@ test('CAPABILITY_IDS 覆盖全部已定义能力', () => {
     'opener',
     'share',
     'storage',
+    'systemInfo',
     'video',
   ]);
 });
@@ -71,6 +73,7 @@ test('全部注册：available 与 CAPABILITY_IDS 顺序一致', () => {
     opener: fakeOpener,
     share: fakeShare,
     storage: fakeStorage,
+    systemInfo: fakeSystemInfo,
     video: fakeVideo,
   });
   assert.deepEqual(registry.available, [...CAPABILITY_IDS]);

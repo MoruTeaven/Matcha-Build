@@ -2,6 +2,8 @@ import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  createSystemInfo,
+  detectBrowserSystemInfo,
   type FileCapability,
   type ImageCapability,
   type PickedMedia,
@@ -223,6 +225,8 @@ export const webAdapter: PlatformAdapter = {
     image,
     share,
     video,
+    // 浏览器内核宿主（含鸿蒙 ArkWeb 与 Tauri 的 WebView 兜底）：Client Hints 优先，UA 兜底
+    systemInfo: createSystemInfo(() => detectBrowserSystemInfo()),
   }),
   now: () => Date.now(),
 };

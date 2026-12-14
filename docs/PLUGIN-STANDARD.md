@@ -244,7 +244,7 @@ manifest: {
 
 > 注意：能力契约是**运行时**契约，归应用 `core/`；不要与 matcha-build core（构建期**格式**层）混淆。
 > 下面的清单是目标形态；**已落地的 id 以 `core/src/platform/capability.ts` 的 `CAPABILITY_IDS` 为准**
-> （现为 `clipboard` / `file` / `image` / `opener` / `share` / `storage` / `video`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
+> （现为 `clipboard` / `file` / `image` / `opener` / `share` / `storage` / `systemInfo` / `video`），实现状态见 [core/CAPABILITIES.md](../core/CAPABILITIES.md)。
 
 ```ts
 // 应用 core/src/platform/capability.ts
@@ -413,7 +413,7 @@ interface ShareCapability extends Capability {
 把文本文件交给系统分享面板（微信小程序：转发到聊天；手机浏览器：系统分享面板），
 用户取消返回 `false`。与 `file.saveTextFile` 的分工是刻意的：另存是**存储**动作，
 转发是**分享**动作、不保证落盘；不支持分享的端不注册，也不允许偷偷退化成下载。
-映射见 [core/CAPABILITIES.md §6](../core/CAPABILITIES.md)。
+映射见 [core/CAPABILITIES.md §7](../core/CAPABILITIES.md)。
 
 ### 10.6 image / video（已落地）
 
@@ -447,17 +447,31 @@ interface VideoCapability extends Capability {
 fs 权限同域）。鸿蒙端不通过 Taro（Taro 4.3.2 对 harmony 的插件名硬编码了 npm 上的旧包、与 4.x 不配套），
 改由 `clients/arkts`（ArkTS 壳 + Web 组件）独立壳构建，产物落 `dist/ArkTS/harmony/`。
 
-### 10.7 其余能力占位（先定接口，不实现）
+### 10.7 systemInfo（已落地）
+
+```ts
+type SystemName = 'Android' | 'iOS' | 'Windows' | 'macOS' | 'Linux' | 'HarmonyOS';
+
+interface SystemInfoCapability {
+  readonly id: 'systemInfo';
+  /** 取系统与版本；本端无法判定时返回 null，绝不抛异常 */
+  getSystemInfo(): Promise<{ system: SystemName; version: string } | null>;
+}
+```
+
+只抽象两个变量：`system` 与 `version`。**不返回 `"Android 11"` 这种拼串**——各端本来就各写各的格式
+（小程序给的是拼串、Tauri 给的是两个独立字段、UA 里只有被浏览器冻结的旧版本），拼在一起调用方还得再拆一遍。
+
+`version` 原样保留宿主格式：Windows 报 `10.0.22631` 就是 11，把内核版本映射成市场名要维护一张随时过期的表，
+宁可不做；宿主给不出可信版本时给空字符串，不编数字。逐端映射与降级语义见
+[core/CAPABILITIES.md §八](../core/CAPABILITIES.md)。
+
+### 10.8 其余能力占位（先定接口，不实现）
 
 ```ts
 interface NotificationCapability extends Capability {
   readonly id: 'notification';
   show(title: string, options?: { body?: string }): Promise<void>;
-}
-
-interface SystemInfoCapability extends Capability {
-  readonly id: 'systemInfo';
-  getHostVersion(): Promise<string | null>;
 }
 ```
 

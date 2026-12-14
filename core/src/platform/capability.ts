@@ -12,6 +12,7 @@ import type { ImageCapability } from './image';
 import type { OpenerCapability } from './opener';
 import type { ShareCapability } from './share';
 import type { StorageCapability } from './storage';
+import type { SystemInfoCapability } from './system-info';
 import type { VideoCapability } from './video';
 
 /**
@@ -25,6 +26,7 @@ export const CAPABILITY_IDS = [
   'opener',
   'share',
   'storage',
+  'systemInfo',
   'video',
 ] as const;
 
@@ -38,6 +40,7 @@ export interface CapabilityMap {
   opener: OpenerCapability;
   share: ShareCapability;
   storage: StorageCapability;
+  systemInfo: SystemInfoCapability;
   video: VideoCapability;
 }
 

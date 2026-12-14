@@ -6,6 +6,17 @@
 
   var host = { platform: 'utools' };
 
+  // 系统信息桥接：Electron 的 process 在 contextIsolation:false 下随渲染进程可见。
+  // 只暴露原始值（win32 / darwin / linux 与内核版本），归一化与版本裁剪交给 core。
+  try {
+    if (typeof process !== 'undefined' && typeof process.getSystemVersion === 'function') {
+      host.osName = process.platform;
+      host.osVersion = process.getSystemVersion();
+    }
+  } catch (error) {
+    // 宿主不给 process：不暴露该字段，adapter 侧据此不注册 systemInfo
+  }
+
   // 文件能力桥接：Node fs 与宿主对话框都可用时才暴露。
   // 任一缺失就保持不暴露，adapter 侧据此不注册 file 能力（不虚报、不塞空实现）。
   try {

@@ -3,10 +3,13 @@ import { openUrl } from '@tauri-apps/plugin-opener';
 import { open, save } from '@tauri-apps/plugin-dialog';
 import { readTextFile, writeTextFile } from '@tauri-apps/plugin-fs';
 import { convertFileSrc } from '@tauri-apps/api/core';
+import { type as osType, version as osVersion } from '@tauri-apps/plugin-os';
 import {
   assertExternalUrl,
   createCapabilityRegistry,
   createStorage,
+  createSystemInfo,
+  normalizeSystemName,
   type FileCapability,
   type ImageCapability,
   type PickedMedia,
@@ -189,6 +192,14 @@ export const tauriAdapter: PlatformAdapter = {
     file,
     image,
     video,
+    /**
+     * 系统信息：plugin-os 在启动时把 os_type / version 注入窗口，两个函数都是同步的。
+     * macOS 的 WKWebView 会冻结 UA（永远是 10_15_7），只有这条路能拿到真版本。
+     */
+    systemInfo: createSystemInfo(() => {
+      const system = normalizeSystemName(osType());
+      return system ? { system, version: osVersion() } : null;
+    }),
   }),
   now: () => Date.now(),
 };

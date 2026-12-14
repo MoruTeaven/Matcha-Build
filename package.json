@@ -21,6 +21,7 @@
     "typecheck": "tsc -p tsconfig.json --noEmit",
     "test:capability": "node --test core/test/capability.test.mjs",
     "test:storage": "node --test core/test/storage.test.mjs",
+    "test:system-info": "node --test core/test/system-info.test.mjs",
     "test:manifest": "node --test packages/matcha/test/manifest.test.mjs",
     "test:release-check": "node --test packages/matcha/test/release-check.test.mjs",
     "test:selfcheck": "node --test packages/matcha/test/selfcheck.test.mjs"
