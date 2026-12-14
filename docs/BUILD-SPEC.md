@@ -261,7 +261,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 所以：
 
 - **web**：`dist/web` 里的两个文件就是一个完整网站，`__APP_VERSION__` 已经写死成 `0.1.0-dev.1`，运行时不再需要任何构建期信息。
-- **uTools / ZTools**：`dist/uTools` 整个目录就是插件本体。`plugin.json` 里的 `main`/`logo`/`preload` 三个相对路径都指向同目录下真实存在的文件（门禁 `manifest-integrity` 会逐个校验），`package.json` 被强制写成 `{"type":"commonjs"}` 以适配 uTools 的 CJS 预加载脚本。
+- **uTools / ZTools**：`dist/uTools` 整个目录就是插件本体。`plugin.json` 里的 `main`/`logo`/`preload` 三个相对路径都指向同目录下真实存在的文件（门禁 `manifest-integrity` 会逐个校验），`package.json` 被强制写成 `{"type":"commonjs"}` 以适配 uTools 的 CJS 预加载脚本。两端的清单字段名不通用：uTools 用 `pluginName`，ZTools 用 `name`（唯一标识）+ `title`（显示名），后者是插件中心的必填字段，由 `manifest.fields` 声明并校验。
 - **taro weapp**：`dist/taro/weapp` 是标准小程序代码包，`app.json` 声明页面路由，`pages/index/index.wxml` 是编译出来的模板（不是 JSX）。微信开发者工具导入该目录即可预览。
 - **taro h5**：`index.html` 里注入了 rem 适配脚本（`documentElement.style.fontSize` 按 750 设计稿换算），这是 Taro 的移动端适配逻辑，不需要我们手写。
 - **tauri**：`dist/tauri/desktop` 是前端资源，最终由 Tauri 与 Rust 二进制合成安装包（当前 `frontendDist` 指向它）。
@@ -344,7 +344,7 @@ F:\.pnpm-store\v11               pnpm 内容寻址仓库（真身在这里）
 
 | 门禁 | 拦什么 | 现状 |
 | --- | --- | --- |
-| `manifest-integrity` | 平台清单引用的文件不存在（logo/preload/main 断链） | ✅ 已实现 |
+| `manifest-integrity` | 平台清单引用的文件不存在（logo/preload/main 断链），或 `manifest.fields` 声明的必填字段缺失（如 ZTools 的 `name`/`title`） | ✅ 已实现 |
 | `no-core-leak` | 产物里残留 `@moruteaven/mocha-core` 源码引用或路径 | ✅ 已实现 |
 | `env-leak` | 敏感环境变量值被打进产物 | ✅ 已实现 |
 | `bom` | 产物文本文件带 BOM（会让小程序/JSON 解析崩） | ✅ 已实现 |

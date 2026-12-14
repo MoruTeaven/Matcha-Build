@@ -26,6 +26,8 @@ const manifestSchema = z.object({
   copy: z.array(z.string()).default([]),
   generate: z.record(z.any()).default({}),
   require: z.array(z.string()).default([]),
+  /** 清单必填字段（顶层键名）：如 ztools 的 name / title，缺失即门禁失败 */
+  fields: z.array(z.string()).default([]),
 });
 
 const targetSchema = z.object({

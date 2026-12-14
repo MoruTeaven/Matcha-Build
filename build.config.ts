@@ -66,6 +66,7 @@ export default defineBuildConfig({
         copy: ['plugin.json', 'preload.js'],
         generate: { 'package.json': { type: 'commonjs' } },
         require: ['plugin.json', 'preload.js', 'logo.png'],
+        fields: ['pluginName', 'main'],
       },
       // 共享资产统一住 core/assets/（路径相对仓库根解析）
       assets: ['core/assets/logo.png'],
@@ -85,6 +86,9 @@ export default defineBuildConfig({
         copy: ['plugin.json', 'preload.js'],
         generate: { 'package.json': { type: 'commonjs' } },
         require: ['plugin.json', 'preload.js', 'logo.png'],
+        // ZTools 插件中心的清单必填字段与 uTools 不同：name（唯一标识）+ title（显示名），
+        // 不认 uTools 的 pluginName；缺字段会被插件中心审核直接打回。
+        fields: ['name', 'title', 'main', 'logo', 'preload'],
       },
       assets: ['core/assets/logo.png'],
     },

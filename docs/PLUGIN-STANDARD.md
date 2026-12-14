@@ -181,10 +181,13 @@ manifest: {
   copy: ['plugin.json', 'preload.js'],
   generate: { 'package.json': { type: 'commonjs' } },  // 按需
   require: ['plugin.json', 'preload.js', 'logo.png'],
+  fields: ['name', 'title'],  // 清单必填字段（按平台规范声明，如 ZTools 的 name/title）
 }
 ```
 
 > `kind` 目前仅作元数据（内核 `manifestSchema` 未使用它），实际清单逻辑由插件决定。新增宿主类平台时可考虑让内核按 `kind` 分派，避免每个插件重复写同一套 `applyAssets`+`applyManifest`——见 §16 待办。
+>
+> `fields` 由 `manifest-integrity` 门禁校验：产物 `plugin.json` 缺少声明的顶层字段即构建失败。各平台的清单字段名并不通用（uTools 用 `pluginName`，ZTools 用 `name` + `title`），别直接照抄另一端的清单。
 
 ### 5.2 外部 CLI 型
 

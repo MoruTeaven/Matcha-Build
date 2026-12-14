@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import { test } from 'node:test';
 import { applyManifest } from '../src/steps/manifest.mjs';
+import { manifestIntegrityGate } from '../src/gates/manifest-integrity.mjs';
 
 async function makeRoot(plugin) {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'matcha-manifest-'));
@@ -83,4 +84,42 @@ test('applyManifest：缺引用文件时仍按原逻辑失败', async () => {
     applyManifest(makeTarget(clientDir, outDir), makeCtx(root, '1.0.0')),
     /产物缺少必需文件：logo\.png/,
   );
+});
+
+function makeGateTarget(clientDir, outDir, manifest) {
+  return { id: 'ztools', dir: 'clients/ztools', dirAbs: clientDir, outDir: 'dist/ZTools', outDirAbs: outDir, manifest };
+}
+
+test('manifest-integrity：声明的必填字段缺失时失败（ZTools 的 name/title）', async () => {
+  // 复现本次线上问题：清单只有 uTools 的 pluginName，没有 ZTools 的 name/title
+  const { clientDir, outDir } = await makeRoot({ pluginName: 'mocha', main: 'index.html', logo: 'logo.png', preload: 'preload.js' });
+  const target = makeGateTarget(clientDir, outDir, {
+    copy: ['plugin.json'],
+    require: ['plugin.json'],
+    fields: ['name', 'title', 'main', 'logo', 'preload'],
+  });
+  await applyManifest(target);
+
+  await assert.rejects(manifestIntegrityGate.check(target), /清单缺少必填字段：name, title/);
+});
+
+test('manifest-integrity：必填字段齐全时通过', async () => {
+  const { clientDir, outDir } = await makeRoot({ name: 'mocha', title: '摩卡', main: 'index.html', logo: 'logo.png', preload: 'preload.js' });
+  const target = makeGateTarget(clientDir, outDir, {
+    copy: ['plugin.json'],
+    require: ['plugin.json'],
+    fields: ['name', 'title', 'main', 'logo', 'preload'],
+  });
+  await applyManifest(target);
+
+  assert.equal(await manifestIntegrityGate.check(target), '清单引用完整');
+});
+
+test('manifest-integrity：声明了必填字段但产物没有 plugin.json 时失败', async () => {
+  const { clientDir, outDir } = await makeRoot({ name: 'mocha', title: '摩卡' });
+  const target = makeGateTarget(clientDir, outDir, { copy: ['plugin.json'], fields: ['name', 'title'] });
+  await applyManifest(target);
+  await fs.rm(path.join(outDir, 'plugin.json'));
+
+  await assert.rejects(manifestIntegrityGate.check(target), /plugin\.json 不存在/);
 });

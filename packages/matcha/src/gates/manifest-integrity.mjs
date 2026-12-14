@@ -4,6 +4,7 @@ import path from 'node:path';
 
 /**
  * 平台清单完整性：plugin.json 的 main / preload / logo 必须指向产物内真实存在的文件，
+ * manifest.fields 声明的必填字段必须存在（如 ZTools 的 name / title），
  * 且 package.json 的 type 声明与 preload 的加载方式一致（commonjs）。
  */
 export const manifestIntegrityGate = {
@@ -14,6 +15,7 @@ export const manifestIntegrityGate = {
 
     const outDir = target.outDirAbs;
     const missing = [];
+    const requiredFields = manifest.fields ?? [];
 
     for (const relative of manifest.require ?? []) {
       if (!existsSync(path.join(outDir, relative))) missing.push(relative);
@@ -25,6 +27,15 @@ export const manifestIntegrityGate = {
       for (const key of ['main', 'logo', 'preload']) {
         if (plugin[key] && !existsSync(path.join(outDir, plugin[key]))) missing.push(`${key} → ${plugin[key]}`);
       }
+      const absent = requiredFields.filter((field) => {
+        const value = plugin[field];
+        return value === undefined || value === null || value === '';
+      });
+      if (absent.length > 0) {
+        throw new Error(`清单缺少必填字段：${absent.join(', ')}（${target.id} 的 plugin.json）`);
+      }
+    } else if (requiredFields.length > 0) {
+      throw new Error(`清单缺少必填字段：plugin.json 不存在（${target.id}）`);
     }
 
     if (missing.length > 0) throw new Error(`清单引用缺失：${missing.join(', ')}`);

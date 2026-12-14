@@ -18,6 +18,8 @@ export interface ManifestConfig {
   generate?: Record<string, unknown>;
   /** 产物里必须存在的文件，缺失即失败 */
   require?: string[];
+  /** 清单必填字段（顶层键名）：如 ztools 的 name / title，缺失即门禁失败 */
+  fields?: string[];
 }
 
 export interface TargetConfig {
