@@ -11,6 +11,7 @@
     "build:ztools": "matcha build ztools",
     "build:taro": "matcha build taro",
     "build:tauri": "matcha build tauri",
+    "build:arkts": "matcha build arkts",
     "dev": "matcha dev",
     "verify": "matcha verify",
     "clean": "matcha clean",

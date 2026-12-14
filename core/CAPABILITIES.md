@@ -35,17 +35,46 @@ await clipboard?.copyText(url);
 
 状态图例：**已实现** = 契约冻结 + 目标端注册齐全（哪些端是目标端见下表）；**接口已定** = 契约写进标准、尚无端注册；**占位** = 仅接口草案，未冻结。
 
-| 能力 id | 状态 | Web | Taro | Tauri | uTools | ZTools | 契约文件 |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `opener` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/opener.ts](src/platform/opener.ts) |
-| `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
-| `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
-| `file` | 已实现 | ✅ | H5·微信 | ✅ | ✅ | ✅ | [platform/file.ts](src/platform/file.ts) |
-| `image` | 已实现 | ✅ | H5·微信·抖音 | ✅ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
-| `video` | 已实现 | ✅ | H5·微信 | ✅ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
-| `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
-| `systemInfo` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/system-info.ts](src/platform/system-info.ts) |
-| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.8 |
+| 能力 id | 状态 | Web | Taro | Tauri | uTools | ZTools | 鸿蒙 | 契约文件 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `opener` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | ⚠️ | [platform/opener.ts](src/platform/opener.ts) |
+| `storage` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/storage.ts](src/platform/storage.ts) |
+| `clipboard` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/clipboard.ts](src/platform/clipboard.ts) |
+| `file` | 已实现 | ✅ | H5·微信 | ✅ | ✅ | ✅ | ❌ | [platform/file.ts](src/platform/file.ts) |
+| `image` | 已实现 | ✅ | H5·微信·抖音 | ✅ | ❌ | ❌ | ❌ | [platform/image.ts](src/platform/image.ts) |
+| `video` | 已实现 | ✅ | H5·微信 | ✅ | ❌ | ❌ | ❌ | [platform/video.ts](src/platform/video.ts) |
+| `share` | 已实现 | ✅ | H5·微信 | ❌ | ❌ | ❌ | ❌ | [platform/share.ts](src/platform/share.ts) |
+| `systemInfo` | 已实现 | ✅ | ✅ | ✅ | ✅ | ✅ | ✅ | [platform/system-info.ts](src/platform/system-info.ts) |
+| `notification` | 占位 | ❌ | ❌ | ❌ | ❌ | ❌ | ❌ | 见 PLUGIN-STANDARD §10.8 |
+
+## 鸿蒙端（clients/arkts）
+
+鸿蒙不走 Taro（Taro 4.3.2 的 harmony 插件与 4.x 不配套），也不用 ArkUI 原生重写 UI：
+**ArkTS 只当壳，业务跑在 ArkWeb 的 Chromium 里**，与 tauri / utools 同构。
+
+```
+ArkTS 壳（clients/arkts）→ Web 组件加载 rawfile/web/index.html
+                          ↑ pnpm build:arkts 产出（dist/ArkTS/harmony/web，base './'）
+桥：registerJavaScriptProxy 注入 window.mochaBridge（同步，JSON 字符串入参/出参）
+前端：clients/web/src/main.tsx 检测到 window.mochaBridge 就切 harmonyAdapter
+```
+
+- 桥契约：[platform/harmony-bridge.ts](src/platform/harmony-bridge.ts)（唯一真相源）
+- ArkTS 实现：`clients/arkts/entry/src/main/ets/bridge/MochaBridge.ets`
+- 前端适配器：`clients/web/src/harmony.ts`
+
+| 能力 | 鸿蒙底层 | 状态 |
+| --- | --- | --- |
+| `clipboard` | `@ohos.pasteboard`（ArkTS 侧） | 已实现 |
+| `storage` | `localStorage`（domStorageAccess） | 已实现 |
+| `systemInfo` | Client Hints / UA（同 Web） | 已实现 |
+| `opener` | `window.open`（需 ArkWeb 放行新窗口） | 未验证 |
+| `file` | 待接 `@ohos.file.fs` + 文件选择器 | 骨架，返回 `not-implemented` |
+| `image` / `video` | 待接 `@ohos.file.picker` | 骨架，返回 `not-implemented` |
+| `share` | 暂无 | 不支持 |
+
+构建：`pnpm build:arkts` → 产物拷进 `clients/arkts/entry/src/main/resources/rawfile/web/`
+→ DevEco 编译 .hap。本机无 DevEco / hvigor / ohpm，ArkTS 侧仅静态编写、未编译验证。
 
 > Taro 一栏写 `H5·微信` 表示只有这两种运行环境注册；抖音小程序（tt）没有任何对应 API，按纪律**不注册**而非塞受限实现。
 > `share` 在桌面三端不注册：桌面系统没有通用的「转发给好友」入口，转发语义不成立（另存请用 `file.saveTextFile`）。

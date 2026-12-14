@@ -6,9 +6,9 @@ const TAG = 'mocha.index';
 const DOMAIN = 0x0001;
 
 /**
- * 壳页面：一个 Web 组件加载 rawfile/index.html。
- * 业务代码（clients/web + core）打包后放进 rawfile/web/，
- * index.html 负责注入桥并加载它。
+ * 壳页面：一个 Web 组件加载 rawfile/web/index.html（build:arkts 的产物）。
+ * 业务代码（core + clients/web）跑在 Web 组件的 Chromium 里，
+ * 检测到 window.mochaBridge 后自动切到鸿蒙适配器。
  */
 @Entry
 @Component
@@ -21,7 +21,7 @@ struct Index {
 
   build() {
     Column() {
-      Web({ src: $rawfile('index.html'), controller: this.controller })
+      Web({ src: $rawfile('web/index.html'), controller: this.controller })
         .javaScriptAccess(true)
         .domStorageAccess(true)
         .fileAccess(false)

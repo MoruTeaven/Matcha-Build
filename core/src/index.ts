@@ -19,6 +19,14 @@ export type {
   OpenTextFileOptions,
   SaveTextFileOptions,
 } from './platform/file';
+export type {
+  BridgeOk,
+  ClipboardGetResult,
+  FileOpenResult,
+  MediaFile,
+  MediaPickResult,
+  RawMochaBridge,
+} from './platform/harmony-bridge';
 export type { ImageCapability } from './platform/image';
 export type { PickedMedia, PickMediaOptions } from './platform/media';
 export type { ShareCapability, ShareTextFileOptions } from './platform/share';

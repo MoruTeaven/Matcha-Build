@@ -18,10 +18,10 @@ import react from '@vitejs/plugin-react';
  * 源码目录用小写（clients/utools、clients/ztools、clients/arkts），产物用平台规范名
  * （dist/uTools、dist/ZTools、dist/ArkTS/harmony），映射只写在 outDir。
  *
- * 不走 matcha runner 的端：
- * - arkts（鸿蒙）：ArkTS 壳 + Web 组件，由 DevEco 编译出 .hap，构建不进 build:taro/web 等命令；
- *   壳工程在 clients/arkts，产物落 dist/ArkTS/harmony/（分发名大写 ArkTS，源码目录小写 arkts，
- *   与 clients/utools → dist/uTools 同一套规则）。
+ * 混合端：
+ * - arkts（鸿蒙）：target arkts 只产 web 前端（dist/ArkTS/harmony/web，base './'）；
+ *   .hap 由 DevEco 编译壳工程 clients/arkts 后归档到 dist/ArkTS/harmony/。
+ *   分发名大写 ArkTS、源码目录小写 arkts，与 clients/utools → dist/uTools 同一套规则。
  */
 export default defineBuildConfig({
   app: {
@@ -49,9 +49,6 @@ export default defineBuildConfig({
       plugins: [react()],
       env: { VITE_PLATFORM: 'web' },
       define: { __PLATFORM__: 'web' },
-      // 鸿蒙端（clients/arkts）复用本产物：壳页 rawfile/index.html 引用 web/entry.js，
-      // 因此接入鸿蒙前需把入口文件名固定为 entry.js（build.rollbackOptions.output.entryFileNames），
-      // 否则壳页要动态扫描 assets 里的入口文件。
       port: 5180,
     },
 
@@ -116,6 +113,21 @@ export default defineBuildConfig({
       // 各平台原生出包（Windows nsis/msi、Linux deb/AppImage、macOS dmg），
       // 钉死 ['nsis'] 会让 Linux/macOS 静默无产物。
       optional: false,
+    },
+
+    // 鸿蒙端产物：ArkWeb 是 Chromium，直接复用 web 前端同一份 React 代码。
+    // 壳工程 clients/arkts（DevEco 编译 .hap）把本产物拷进 rawfile/web/，
+    // ArkWeb 加载 rawfile/web/index.html（base './'，资源相对解析）。
+    // 注意：这里不产 .hap，.hap 由 DevEco 编译后归档到 dist/ArkTS/harmony/。
+    arkts: {
+      runner: 'vite',
+      dir: 'clients/web',
+      outDir: 'dist/ArkTS/harmony/web',
+      base: './',
+      plugins: [react()],
+      env: { VITE_PLATFORM: 'arkts' },
+      define: { __PLATFORM__: 'arkts' },
+      port: 5183,
     },
   },
 
