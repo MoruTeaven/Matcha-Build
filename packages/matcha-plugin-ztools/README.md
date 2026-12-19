@@ -31,6 +31,10 @@ export default defineBuildConfig({
 
 `matcha build ztools` 产出可直接发布到 ZTools 插件市场的插件目录。
 
+## 应用 id 自动转小写
+
+ZTools 规范唯一标识 `plugin.json` 的 `name` 必须为小写。插件在构建期（`applyManifest` 之后）自动把产物的 `name` 转成小写，源清单里写 `Mocha` 也会输出 `mocha`；只改 `name`，`title`（显示名）等其它字段原样保留。
+
 ## 依赖
 
 - peer：`@moruteaven/matcha-build`（内核导出 `applyManifest` / `applyAssets`，本插件复用，不重写拷贝/校验逻辑）

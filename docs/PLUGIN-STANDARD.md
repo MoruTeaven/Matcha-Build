@@ -188,6 +188,8 @@ manifest: {
 > `kind` 目前仅作元数据（内核 `manifestSchema` 未使用它），实际清单逻辑由插件决定。新增宿主类平台时可考虑让内核按 `kind` 分派，避免每个插件重复写同一套 `applyAssets`+`applyManifest`——见 §16 待办。
 >
 > `fields` 由 `manifest-integrity` 门禁校验：产物 `plugin.json` 缺少声明的顶层字段即构建失败。各平台的清单字段名并不通用（uTools 用 `pluginName`，ZTools 用 `name` + `title`），别直接照抄另一端的清单。
+>
+> ZTools 插件中心要求**应用 id（`name`，唯一标识）必须小写**：`matcha-build-plugin-ztools` 在 `applyManifest` 之后自动把产物 `plugin.json` 的 `name` 转成小写，源清单写大写也不会被审核打回。只改 `name`，`title`（显示名）等其它字段原样保留（含中文）。
 
 ### 5.2 外部 CLI 型
 

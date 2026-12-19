@@ -24,8 +24,8 @@ importers:
         specifier: ^1.0.1
         version: 1.0.1(@moruteaven/matcha-build@packages+matcha)
       '@moruteaven/matcha-build-plugin-ztools':
-        specifier: ^1.0.1
-        version: 1.0.1(@moruteaven/matcha-build@packages+matcha)
+        specifier: workspace:*
+        version: link:packages/matcha-plugin-ztools
       '@types/react':
         specifier: ^19.3.0
         version: 19.3.0
@@ -1579,11 +1579,6 @@ packages:
 
   '@moruteaven/matcha-build-plugin-utools@1.0.1':
     resolution: {integrity: sha512-Mg+oV6DhGDkzy3tOXKE70inMDn1IoY2FQ0j3nfeW6QI7KnTB+xLeCcXRxhKsobzpzfeNG2e73tOzgezCULDbtQ==}
-    peerDependencies:
-      '@moruteaven/matcha-build': ^1.0.0
-
-  '@moruteaven/matcha-build-plugin-ztools@1.0.1':
-    resolution: {integrity: sha512-jJELVqQXGolPi4PbrrQoy5ukpIcxzhZ1RxewKbQIuA4DhCslJ/Rg0s7ZNGN7dTWXNNhei255gsX9tjPtD38PMA==}
     peerDependencies:
       '@moruteaven/matcha-build': ^1.0.0
 
@@ -7600,10 +7595,6 @@ snapshots:
       execa: 9.6.1
 
   '@moruteaven/matcha-build-plugin-utools@1.0.1(@moruteaven/matcha-build@packages+matcha)':
-    dependencies:
-      '@moruteaven/matcha-build': link:packages/matcha
-
-  '@moruteaven/matcha-build-plugin-ztools@1.0.1(@moruteaven/matcha-build@packages+matcha)':
     dependencies:
       '@moruteaven/matcha-build': link:packages/matcha
 
